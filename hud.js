@@ -591,7 +591,7 @@
     flash(k) { this.blind = Math.max(this.blind, k === undefined ? 1 : k); }
     feed(d) {
       const w = BW.WEAPONS[d.wep] ? this.gun(d.wep) : svg(causeIcon(d.wep)), r = mk('div', 'fd' + (d.me ? ' me' : ''), (d.killer && d.killer !== d.victim ? '<span class="t' + (d.kTeam ? 1 : 0) + '">' + esc(d.killer) + '</span>' : '') + w + (d.head ? svg('head', 'hs') : '') + '<span class="t' + (d.vTeam ? 1 : 0) + '">' + esc(d.victim) + '</span>', this.e.feed);
-      r.t = 6; this.feedL.push(r); if (this.feedL.length > 6) this.feedL.shift().remove();
+      r.t = BW.touch ? 4.5 : 6; this.feedL.push(r); if (this.feedL.length > 6) this.feedL.shift().remove();
     }
     popup(p, text) {
       const e = this.e; if (this.popT > 2) { this.popSum = 0; this.popShow = 0; $$('div', e.pop).forEach(d => d.remove()); } this.popT = 0; p = +p || 0; this.popSum += p; vis(e.pop, true); vis(e.popn, this.popSum !== 0); e.popn.className = ''; void e.popn.offsetWidth; e.popn.className = 'hit'; e.popn._c = null;
@@ -622,7 +622,7 @@
       d.p.innerHTML = [o.wepName ? '<b>' + esc(o.wepName) + '</b>' : '', by && o.dist > 0 ? Math.round(o.dist) + ' m' : ''].filter(Boolean).join('<i>/</i>'); const self = by && /^(YOURSELF|THE GROUND)$/i.test(o.killer), hp = by && !self && o.hp !== undefined && o.hp !== null; vis(d.h, hp); vis(d.sm, hp); if (hp) { d.hb.style.transform = 'scaleX(' + sat(o.hp / (o.maxHp || 100)) + ')'; txt(d.sm, o.hp > 0 ? Math.ceil(o.hp) + ' health left' : 'Died as well'); }
       d.g.className = 'gun' + (id ? ' gb-' + id : ' ico'); d.g.innerHTML = id ? '' : svg(causeIcon(o.wep || o.wepName)); d.wait = Math.max(0.1, o.wait || 1); d.b.forEach(b => b.classList.toggle('on', b.dataset.lo === this.setup.loadout)); this._dw = null; this.show('death'); this.deathWait(o.wait || 0);
     }
-    deathWait(s) { const d = this.d, r = s <= 0.02, q = r ? 0 : Math.ceil(s * 10); if (this._dw === q) return; const was = this._dw; this._dw = q; bar(d.xb, 1 - s / d.wait); if (r) { if (was !== 0) d.a.innerHTML = 'Press ' + key('SPACE') + ' to respawn'; } else { if (was === null || was === 0 || was === undefined) { d.a.innerHTML = '<span>Respawn in <b></b></span>'; d.at = $('b', d.a); } d.at.textContent = (q / 10).toFixed(1); } }
+    deathWait(s) { const d = this.d, r = s <= 0.02, q = r ? 0 : Math.ceil(s * 10); if (this._dw === q) return; const was = this._dw; this._dw = q; cls(d.a.parentNode, 'rdy', r); bar(d.xb, 1 - s / d.wait); if (r) { if (was !== 0) d.a.innerHTML = BW.touch ? 'RESPAWN' : 'Press ' + key('SPACE') + ' to respawn'; } else { if (was === null || was === 0 || was === undefined) { d.a.innerHTML = '<span>Respawn in <b></b></span>'; d.at = $('b', d.a); } d.at.textContent = (q / 10).toFixed(1); } }
 
     // ---------------------------------------------------------------- scoreboard
     _buildBoard() { this.board = mk('div', 'sb', '', this.ui); this._bs = ''; }

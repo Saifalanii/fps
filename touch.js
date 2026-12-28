@@ -139,6 +139,7 @@
     else if (autoOn) { autoOn = false; if (!fireHeld) i.lmb = false; }
     btn.auto.classList.toggle('lit', autoFire); btn.ads.classList.toggle('lit', !!i.rmb);
     btn.use.style.display = S.prompt ? '' : 'none';
+    root.classList.toggle('board', hud.board.classList.contains('on'));
     hudSync(P, S);
   }
 
