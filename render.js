@@ -478,7 +478,7 @@
     }
 
     setQuality(name) {
-      const Q = QUAL[name]; if (!Q) return; this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
+      let Q = QUAL[name]; if (!Q) return; if (BW.touch) Q = Object.assign({}, Q, name === 'low' ? { ms: 2, scale: 1.15, sh: 3072 } : {}); this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
       const size = (sh, n) => { if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { if (sh.map.depthTexture) sh.map.depthTexture.dispose(); sh.map.dispose(); sh.map = null; } sh.needsUpdate = true; } };
       size(this.sun.shadow, Q.sh); size(this.sunNear.shadow, Q.nsh || 16); this.resize();
     }
@@ -490,8 +490,8 @@
     // Trade internal resolution for frame rate. The GPU timer (where available) tells a slow GPU from a busy CPU or a 60 Hz display.
     adapt(dt) {
       this.avg = this.avg ? this.avg * 0.97 + dt * 0.03 : dt; this.slow = (this.slow || 0) + dt; if (this.slow < 2.5) return;
-      const max = this.q.scale, lo = Math.min(max, Math.max(0.5, 0.7 / Math.min(window.devicePixelRatio || 1, 1.5))), g = this.gpuMs, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); this.slow = 0; };
-      if (this.avg > 1 / 50 && (!g || g > this.avg * 1000 * 0.55)) { const dn = { ultra: 'high', high: 'medium', medium: 'low' }[this.qName]; if (this.auto && dn) { this.autoQ = dn; this.setQuality(dn); } else if (this.scale > lo) set(Math.max(lo, this.scale - 0.12)); }
+      const max = this.q.scale, lo = Math.min(max, BW.touch ? 0.85 : Math.max(0.5, 0.7 / Math.min(window.devicePixelRatio || 1, 1.5))), g = this.gpuMs, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); this.slow = 0; };
+      if (this.avg > 1 / (BW.touch ? 40 : 50) && (!g || g > this.avg * 1000 * 0.55)) { const dn = { ultra: 'high', high: 'medium', medium: 'low' }[this.qName]; if (this.auto && dn) { this.autoQ = dn; this.setQuality(dn); } else if (this.scale > lo) set(Math.max(lo, this.scale - 0.12)); }
       else if (this.scale < max && this.ups < 8 && (g ? g < 7.5 && this.avg < 1 / 55 : this.avg < 1 / 80)) { this.ups++; set(Math.min(max, this.scale + 0.08)); }
     }
 

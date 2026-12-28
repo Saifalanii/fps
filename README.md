@@ -68,4 +68,4 @@ If you change geometry or materials in `level.js`, run `node bake.js 300` once t
 
 ## Phones and tablets
 
-Open the page on a phone and hold it sideways. Left side of the screen moves (push far up to sprint), right side looks around. AUTO fires when the crosshair is on an enemy. On iPhone, use Share > Add to Home Screen for full screen. `?touch` forces the touch controls on. The touch code is in `touch.js`.
+Open the page on a phone and hold it sideways. Left side of the screen moves (push far up to sprint), right side looks around. AUTO fires when the crosshair is on an enemy and uses the knife up close. Tap the score to see the scoreboard. On iPhone, use Share > Add to Home Screen for full screen. `?touch` forces the touch controls on. The touch code is in `touch.js`.

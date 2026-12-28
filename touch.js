@@ -5,6 +5,8 @@
   const TOUCH = /[?&]touch\b/.test(q) || (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
   BW.touch = TOUCH; if (!TOUCH) return;
   document.documentElement.classList.add('touch');
+  // weapon hold for wide phone screens: [x, y, z (m), fov, left elbow x, y, z, pitch, yaw, roll (deg)]
+  BW.PHONE_POSE = [0.025, 0.018, -0.065, 2, -0.22, 0, 0.04, 1, 11, 2];
   const I = BW.Input.prototype;
   // no pointer lock on a phone
   I.capture = function () { this.clear(); this.on = true; this.locked = false; this.free = false; };
@@ -21,8 +23,8 @@
   const lift = code => { const i = inp(); if (i) i.k[code] = false; };
 
   const BUTTONS = [ // id, label, key code (or special)
-    ['fire', 'FIRE', 'fire'], ['fire2', 'FIRE', 'fire'], ['ads', 'AIM', 'ads'], ['jump', 'JUMP', 'Space'], ['crouch', 'DUCK', 'KeyC'],
-    ['reload', 'RELOAD', 'KeyR'], ['swap', 'SWAP', 'swap'], ['frag', 'FRAG', 'KeyG'], ['tac', 'TAC', 'KeyQ'], ['knife', 'KNIFE', 'KeyV'],
+    ['fire', 'FIRE', 'fire'], ['ads', 'AIM', 'ads'], ['jump', 'JUMP', 'Space'], ['crouch', 'DUCK', 'KeyC'],
+    ['reload', 'RELOAD', 'KeyR'], ['swap', 'SWAP', 'swap'], ['frag', 'FRAG', 'KeyG'], ['tac', 'TAC', 'KeyQ'],
     ['use', 'PICK UP', 'KeyF'], ['s1', 'RECON', 'Digit3'], ['s2', 'STRIKE', 'Digit4'], ['s3', 'DRONE', 'Digit5'],
     ['auto', 'AUTO', 'auto'], ['score', 'SCORE', 'Tab'], ['pause', 'II', 'pause']
   ];
@@ -83,6 +85,8 @@
     if (game !== wasGame) { wasGame = game; root.classList.toggle('on', game); if (!game) releaseAll(); }
     if (!game) return;
     const P = G.player, i = G.inp, S = G.S;
+    // the knife swings by itself when an enemy is right in front of you
+    if (autoFire && P.alive && G.time > (P._knifeAt || 0) && G.actors.some(a => a.alive && a.team !== P.team && Math.hypot(a.x - P.x, a.z - P.z) < 1.9 && Math.abs(a.y - P.y) < 1.2 && (-(a.x - P.x) * Math.sin(P.yaw) - (a.z - P.z) * Math.cos(P.yaw)) > 0)) { i.hit.KeyV = true; P._knifeAt = G.time + 1; }
     const want = autoFire && P.alive && P.aimAt === 1 && !P.sprinting && !fireHeld;
     if (want) { i.lmb = true; if (!autoOn || P.w.mode !== 'auto' && G.time >= P.nextShot) i.lHit = true; autoOn = true; }
     else if (autoOn) { autoOn = false; if (!fireHeld) i.lmb = false; }
