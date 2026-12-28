@@ -6,7 +6,7 @@
   BW.touch = TOUCH; if (!TOUCH) return;
   document.documentElement.classList.add('touch');
   // weapon hold for wide phone screens: [x, y, z (m), fov, left elbow x, y, z, pitch, yaw, roll (deg)]
-  BW.PHONE_POSE = [0.025, 0.018, -0.065, 2, -0.22, 0, 0.04, 1, 11, 2];
+  BW.PHONE_POSE = [-0.012, -0.012, -0.155, 6, 0.07, -0.48, -0.27, 1, 5, 0]; // compact hold near the centre, arms coming up from below
   const I = BW.Input.prototype;
   // no pointer lock on a phone
   I.capture = function () { this.clear(); this.on = true; this.locked = false; this.free = false; };
@@ -17,38 +17,74 @@
 
   const LOOK = 2.4;                 // drag-to-look speed
   let autoFire = true; try { autoFire = localStorage.getItem('bw_autofire') !== '0'; } catch (e) { /* storage blocked */ }
-  let root, stick, nub, btn = {}, ptr = new Map(), fireHeld = false, autoOn = false, wasGame = false;
+  let hpBar, root, stick, nub, btn = {}, ptr = new Map(), fireHeld = false, autoOn = false, wasGame = false;
   const inp = () => BW.G && BW.G.inp;
   const press = code => { const i = inp(); if (!i || !i.on) return; i.k[code] = true; i.hit[code] = true; };
   const lift = code => { const i = inp(); if (i) i.k[code] = false; };
 
+  const svg = d => '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const ICON = {
+    fire: svg('<g transform="rotate(-45 24 24)" fill="currentColor" stroke="none"><path d="M18 19c0-8 3-12 6-14 3 2 6 6 6 14z"/><path d="M18 22h12v17H18zM17 41h14v4H17z"/></g>'),
+    ads: svg('<circle cx="24" cy="24" r="14"/><path d="M24 4v11M24 33v11M4 24h11M33 24h11"/>'),
+    jump: svg('<circle cx="28" cy="9" r="4" fill="currentColor"/><path d="M12 20l10-3 6 6 9-3M26 23l-4 10 9 4-2 8M22 32l-11 6"/>'),
+    crouch: svg('<circle cx="27" cy="12" r="4" fill="currentColor"/><path d="M26 18l-7 10h13l-3 14M19 28l-7 14M27 22l11 3"/>'),
+    reload: svg('<path d="M38 18A15 15 0 0 0 11 17M10 30a15 15 0 0 0 27 1"/><path d="M39 8v11H28M9 40V29h11"/>'),
+    frag: svg('<circle cx="23" cy="29" r="12"/><path d="M19 17v-6h9v6M28 12l8 3v11M11 29h24"/>'),
+    tac: svg('<rect x="16" y="15" width="16" height="28" rx="3"/><path d="M20 15V8h10l6 5M16 25h16"/>'),
+    s1: svg('<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="9"/><path d="M24 24l12-13"/>'),
+    s2: svg('<path d="M24 4l4 15 15 10v5l-15-5-1 9 6 5v3l-9-3-9 3v-3l6-5-1-9-15 5v-5l15-10z" fill="currentColor" stroke="none"/>'),
+    s3: svg('<circle cx="11" cy="12" r="7"/><circle cx="37" cy="12" r="7"/><circle cx="11" cy="36" r="7"/><circle cx="37" cy="36" r="7"/><path d="M16 17l16 14M32 17L16 31"/><rect x="19" y="19" width="10" height="10" fill="currentColor"/>'),
+    pause: svg('<path d="M17 10v28M31 10v28"/>')
+  };
+
   const BUTTONS = [ // id, label, key code (or special)
     ['fire', 'FIRE', 'fire'], ['ads', 'AIM', 'ads'], ['jump', 'JUMP', 'Space'], ['crouch', 'DUCK', 'KeyC'],
-    ['reload', 'RELOAD', 'KeyR'], ['swap', 'SWAP', 'swap'], ['frag', 'FRAG', 'KeyG'], ['tac', 'TAC', 'KeyQ'],
-    ['use', 'PICK UP', 'KeyF'], ['s1', 'RECON', 'Digit3'], ['s2', 'STRIKE', 'Digit4'], ['s3', 'DRONE', 'Digit5'],
+    ['reload', 'RELOAD', 'KeyR'], ['frag', 'FRAG', 'KeyG'], ['tac', 'TAC', 'KeyQ'],
+    ['use', 'PICK UP', 'KeyF'], ['w0', '', 'w0'], ['w1', '', 'w1'], ['s1', 'RECON', 'Digit3'], ['s2', 'STRIKE', 'Digit4'], ['s3', 'DRONE', 'Digit5'],
     ['auto', 'AUTO', 'auto'], ['score', 'SCORE', 'Tab'], ['pause', 'II', 'pause']
   ];
 
+  function restStick() { if (!stick) return; stick.classList.remove('held', 'sprint'); stick.style.left = stick.style.top = ''; nub.style.transform = ''; }
+
+  // weapon cards, killstreak tiles, grenade counts and health, refreshed only when something changes
+  let shown = '';
+  function hudSync(P, S) {
+    const sig = [P.cur, P.inv.map(w => w && [w.id, w.ammo, w.res]), S.streaks.map(k => [k.have, k.active]), P.streak, S.frags, S.tacs, Math.ceil(P.hp), P.maxHp].join('|');
+    if (sig === shown) return; shown = sig;
+    for (let n = 0; n < 2; n++) {
+      const w = P.inv[n], el = btn['w' + n]; el.style.display = w ? '' : 'none'; if (!w) continue;
+      el.classList.toggle('cur', P.cur === n); el.classList.toggle('empty', !w.ammo);
+      el.innerHTML = BW.hud.gun(w.id) + '<b>' + w.ammo + '<small>/' + w.res + '</small></b>';
+    }
+    S.streaks.forEach((k, n) => {
+      const id = 's' + (n + 1), el = btn[id], have = +k.have || 0;
+      el.classList.toggle('ready', have > 0 && !k.active); el.classList.toggle('active', !!k.active);
+      el.innerHTML = ICON[id] + '<small>' + (k.active ? 'ON' : have ? 'USE' : Math.min(P.streak, k.need) + '/' + k.need) + '</small><i style="height:' + (have || k.active ? 100 : Math.min(100, P.streak / k.need * 100)) + '%"></i>';
+    });
+    btn.frag.innerHTML = ICON.frag + '<small>' + S.frags + '</small>'; btn.tac.innerHTML = ICON.tac + '<small>' + S.tacs + '</small>';
+    const hp = Math.max(0, P.hp / P.maxHp); hpBar.firstChild.style.width = hp * 100 + '%'; hpBar.lastChild.textContent = Math.ceil(P.hp); hpBar.classList.toggle('crit', hp < 0.35);
+  }
+
   function releaseAll() {
     const i = inp(); if (i) { i.k = Object.create(null); i.lmb = i.rmb = false; i.ax = i.ay = 0; }
-    ptr.clear(); fireHeld = autoOn = false; if (stick) stick.style.display = 'none';
+    ptr.clear(); fireHeld = autoOn = false; restStick();
     for (const id in btn) btn[id].classList.remove('down');
     if (BW.G && BW.G.player) BW.G.player.adsHeld = false;
   }
 
   function down(e) {
     e.preventDefault(); const i = inp(); if (!i || !i.on) return;
-    const id = e.target.dataset.b, p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, kind: 'look', id };
+    const hitEl = e.target.closest('[data-b]'), id = hitEl && hitEl.dataset.b, p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, kind: 'look', id };
     if (id) {
-      const code = BUTTONS.find(b => b[0] === id)[2]; e.target.classList.add('down'); p.kind = 'btn'; p.code = code;
+      const code = BUTTONS.find(b => b[0] === id)[2]; hitEl.classList.add('down'); p.kind = 'btn'; p.code = code;
       if (code === 'fire') { fireHeld = true; i.lmb = i.lHit = true; }
       else if (code === 'ads') { i.rmb = !i.rmb; i.rHit = true; }
-      else if (code === 'swap') i.wheel += 1;
+      else if (code === 'w0' || code === 'w1') { if (BW.G.player.cur !== +code[1]) press(code === 'w0' ? 'Digit1' : 'Digit2'); }
       else if (code === 'auto') { autoFire = !autoFire; try { localStorage.setItem('bw_autofire', autoFire ? '1' : '0'); } catch (er) { /* ignore */ } }
       else if (code === 'pause') { releaseAll(); i.lost(); return; }
       else press(code);
     } else if (e.clientX < innerWidth * 0.42 && ![...ptr.values()].some(o => o.kind === 'move')) {
-      p.kind = 'move'; stick.style.display = 'block'; stick.style.left = p.x + 'px'; stick.style.top = p.y + 'px'; nub.style.transform = '';
+      p.kind = 'move'; stick.classList.add('held'); stick.style.left = p.x + 'px'; stick.style.top = p.y + 'px'; nub.style.transform = '';
     }
     ptr.set(e.pointerId, p); try { root.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
   }
@@ -71,7 +107,7 @@
 
   function up(e) {
     const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); const i = inp(); if (!i) return;
-    if (p.kind === 'move') { i.ax = i.ay = 0; lift('ShiftLeft'); stick.style.display = 'none'; }
+    if (p.kind === 'move') { i.ax = i.ay = 0; lift('ShiftLeft'); restStick(); }
     else if (p.kind === 'btn') {
       if (btn[p.id]) btn[p.id].classList.remove('down');
       if (p.code === 'fire') { fireHeld = [...ptr.values()].some(o => o.code === 'fire'); if (!fireHeld) i.lmb = false; }
@@ -83,7 +119,7 @@
     requestAnimationFrame(frame); const hud = BW.hud, G = BW.G; if (!hud || !G || !G.player) return;
     const game = hud.screen === 'game' && !BW.paused;
     if (game !== wasGame) { wasGame = game; root.classList.toggle('on', game); if (!game) releaseAll(); }
-    if (!game) return;
+    if (!game) { shown = ''; return; }
     const P = G.player, i = G.inp, S = G.S;
     // the knife swings by itself when an enemy is right in front of you
     if (autoFire && P.alive && G.time > (P._knifeAt || 0) && G.actors.some(a => a.alive && a.team !== P.team && Math.hypot(a.x - P.x, a.z - P.z) < 1.9 && Math.abs(a.y - P.y) < 1.2 && (-(a.x - P.x) * Math.sin(P.yaw) - (a.z - P.z) * Math.cos(P.yaw)) > 0)) { i.hit.KeyV = true; P._knifeAt = G.time + 1; }
@@ -92,13 +128,13 @@
     else if (autoOn) { autoOn = false; if (!fireHeld) i.lmb = false; }
     btn.auto.classList.toggle('lit', autoFire); btn.ads.classList.toggle('lit', !!i.rmb);
     btn.use.style.display = S.prompt ? '' : 'none';
-    S.streaks.forEach((s, n) => { btn['s' + (n + 1)].style.display = s.have > 0 || s.have === true ? '' : 'none'; });
+    hudSync(P, S);
   }
 
   addEventListener('DOMContentLoaded', () => {
     root = document.createElement('div'); root.id = 'touch';
-    root.innerHTML = '<div id="stick"><i></i></div>' + BUTTONS.map(b => '<button class="tb" data-b="' + b[0] + '" id="tb-' + b[0] + '">' + b[1] + '</button>').join('');
-    document.body.appendChild(root); stick = root.querySelector('#stick'); nub = stick.firstChild;
+    root.innerHTML = '<div id="stick"><i></i></div><div id="tb-hp"><i></i><span></span></div>' + BUTTONS.map(b => '<button class="tb" data-b="' + b[0] + '" id="tb-' + b[0] + '" aria-label="' + (b[1] || b[0]) + '">' + (ICON[b[0]] || b[1]) + '</button>').join('');
+    document.body.appendChild(root); stick = root.querySelector('#stick'); nub = stick.firstChild; hpBar = root.querySelector('#tb-hp');
     root.querySelectorAll('.tb').forEach(b => btn[b.dataset.b] = b);
     const rot = document.createElement('div'); rot.id = 'rotate'; rot.textContent = 'Turn your phone sideways to play'; document.body.appendChild(rot);
     root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move);

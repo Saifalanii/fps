@@ -475,27 +475,51 @@ i { font-style: normal; }
 @media (max-height: 660px) { .foot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .go::before { animation: none; } }
 
-/* ---------------------------------------------------------------- touch controls */
+/* ---------------------------------------------------------------- touch controls (mobile shooter layout) */
 #touch, #rotate { display: none; }
 html.touch, html.touch body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.touch #touch.on { display: block; position: fixed; inset: 0; z-index: 8; touch-action: none; }
-.tb { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid rgba(238,241,239,.45); background: rgba(10,14,18,.38); color: #eef1ef; font: 700 10px system-ui, sans-serif; padding: 0; touch-action: none; }
-.tb.down, .tb.lit { background: rgba(255,181,69,.55); border-color: #ffb545; }
-#tb-fire { right: calc(58px + env(safe-area-inset-right)); bottom: 72px; width: 76px; height: 76px; font-size: 13px; }
-#tb-ads { right: calc(14px + env(safe-area-inset-right)); bottom: 162px; width: 54px; height: 54px; }
-#tb-jump { right: calc(10px + env(safe-area-inset-right)); bottom: 18px; }
-#tb-crouch { right: calc(140px + env(safe-area-inset-right)); bottom: 24px; }
-/* small ones sit beside the ammo counter, out of the look area */
-#tb-frag, #tb-tac, #tb-swap, #tb-reload { bottom: 10px; width: 42px; height: 42px; font-size: 9px; }
-#tb-frag { left: calc(50% - 160px); } #tb-tac { left: calc(50% - 112px); } #tb-swap { left: calc(50% + 84px); } #tb-reload { left: calc(50% + 132px); }
-#tb-use { left: 56%; bottom: 40%; width: 64px; height: 64px; }
-#tb-s1, #tb-s2, #tb-s3 { top: 62px; width: 46px; height: 46px; border-color: #ffb545; }
-#tb-s1 { right: 130px; } #tb-s2 { right: 74px; } #tb-s3 { right: 18px; }
-#tb-pause, #tb-auto { top: 8px; width: 40px; height: 32px; border-radius: 8px; }
-#tb-pause { right: calc(10px + env(safe-area-inset-right)); } #tb-auto { right: calc(56px + env(safe-area-inset-right)); }
-#tb-score { left: calc(50% - 90px); top: 0; width: 180px; height: 58px; opacity: 0; } /* tap the score to see the scoreboard */
-#stick { display: none; position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 1.5px solid rgba(238,241,239,.4); pointer-events: none; }
-#stick i { position: absolute; left: 30px; top: 30px; width: 44px; height: 44px; border-radius: 50%; background: rgba(238,241,239,.55); }
+.tb { position: absolute; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); background: rgba(10,14,18,.32); color: #fff; font: 700 10px system-ui, sans-serif; padding: 0; touch-action: none; }
+.tb svg { width: 62%; height: 62%; pointer-events: none; }
+.tb.down, .tb.lit { background: rgba(255,181,69,.5); border-color: #ffb545; }
+#tb-fire { right: calc(76px + env(safe-area-inset-right)); bottom: 76px; width: 84px; height: 84px; border-width: 2px; }
+#tb-ads { right: calc(14px + env(safe-area-inset-right)); bottom: 134px; width: 58px; height: 58px; }
+#tb-jump { right: calc(14px + env(safe-area-inset-right)); bottom: 70px; }
+#tb-crouch { right: calc(30px + env(safe-area-inset-right)); bottom: 12px; }
+#tb-reload { right: calc(100px + env(safe-area-inset-right)); bottom: 14px; }
+#tb-frag, #tb-tac { width: 44px; height: 44px; bottom: 200px; }
+#tb-frag { right: calc(14px + env(safe-area-inset-right)); } #tb-tac { right: calc(66px + env(safe-area-inset-right)); }
+.tb small { position: absolute; right: -2px; bottom: -3px; font: 700 11px system-ui, sans-serif; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#tb-use { left: 58%; bottom: 44%; width: 64px; height: 64px; }
+
+/* bottom centre: killstreaks, weapon cards, health */
+#tb-s1, #tb-s2, #tb-s3 { bottom: 19px; width: 42px; height: 42px; border-radius: 6px; overflow: hidden; color: rgba(255,255,255,.55); }
+#tb-s1 { left: calc(50% - 164px); } #tb-s2 { left: calc(50% - 118px); } #tb-s3 { left: calc(50% - 72px); }
+#tb-s1 svg, #tb-s2 svg, #tb-s3 svg { position: relative; z-index: 1; margin-bottom: 6px; }
+.tb[id^="tb-s"] small { right: 0; left: 0; bottom: 1px; font-size: 9px; z-index: 1; }
+.tb i:not(.gun) { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,181,69,.28); pointer-events: none; }
+.tb.ready { color: #fff; border-color: #ffb545; box-shadow: 0 0 10px #ffb545; } .tb.ready i { background: rgba(255,181,69,.6); } .tb.active { color: #7fdc8c; border-color: #7fdc8c; }
+#tb-w0, #tb-w1 { bottom: 19px; width: 92px; height: 42px; border-radius: 6px; display: block; border-color: rgba(255,255,255,.3); }
+#tb-w0 { left: calc(50% - 20px); } #tb-w1 { left: calc(50% + 76px); }
+#tb-w0.cur, #tb-w1.cur { border-color: #ffd25a; background: rgba(60,48,12,.55); }
+#tb-w0 .gun, #tb-w1 .gun { position: absolute; left: 6px; right: 6px; top: 3px; height: 22px; background-position: center; pointer-events: none; }
+#tb-w0 b, #tb-w1 b { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font: 700 13px system-ui, sans-serif; pointer-events: none; }
+#tb-w0 b small, #tb-w1 b small { position: static; font-size: 9px; opacity: .7; }
+.tb.empty b { color: #ff6a5c; }
+#tb-hp { position: absolute; left: calc(50% - 164px); width: 332px; bottom: 7px; height: 7px; background: rgba(255,255,255,.22); pointer-events: none; }
+#tb-hp i { position: absolute; left: 0; top: 0; bottom: 0; background: #7fdc8c; } #tb-hp.crit i { background: #ff4b3a; }
+#tb-hp span { position: absolute; right: 100%; margin-right: 6px; bottom: -3px; font: 700 12px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+
+/* top right: minimap, with auto and pause beside it */
+#tb-pause, #tb-auto { top: 8px; width: 38px; height: 34px; border-radius: 7px; }
+#tb-pause { right: calc(116px + env(safe-area-inset-right)); } #tb-auto { right: calc(160px + env(safe-area-inset-right)); }
+#tb-pause svg { width: 20px; height: 20px; }
+#tb-score { left: 0; top: 0; width: 220px; height: 58px; opacity: 0; } /* tap the score to see the scoreboard */
+
+/* joystick: always visible, jumps to wherever the thumb lands */
+#stick { position: absolute; left: calc(118px + env(safe-area-inset-left)); top: calc(100% - 108px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: rgba(10,14,18,.2); pointer-events: none; }
+#stick i { position: absolute; left: 31px; top: 31px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.5); }
+#stick.held { border-color: rgba(255,255,255,.55); }
 #stick.sprint { border-color: #ffb545; } #stick.sprint i { background: #ffb545; }
 html.touch .key, html.touch .foot, html.touch #scope .br span { display: none !important; }
 @media (orientation: portrait) { html.touch #rotate { display: grid; position: fixed; inset: 0; z-index: 50; place-items: center; background: #070a0d; color: #ffb545; font: 600 18px system-ui, sans-serif; text-align: center; padding: 30px; } }
@@ -514,9 +538,13 @@ html.touch .plist { top: 15rem; }
 html.touch .plist button { padding: .9rem 0; }
 html.touch .psub { overflow-y: auto; touch-action: pan-y; }
 html.touch .sk { display: none; }
-html.touch .mm { width: 17rem; height: 17rem; left: calc(1.4rem + env(safe-area-inset-left)); top: 1.4rem; }
-html.touch .hp { left: calc(20rem + env(safe-area-inset-left)); top: 1.4rem; bottom: auto; }
-html.touch .sp { left: calc(20rem + env(safe-area-inset-left)); top: 11rem; bottom: auto; }
-html.touch .am { right: auto; left: 50%; bottom: .6rem; transform: translateX(-50%) scale(.8); transform-origin: 50% 100%; }
-html.touch .feed { top: 19rem; right: 1.4rem; }
+html.touch .mm { width: 96px; height: 96px; left: auto; right: calc(8px + env(safe-area-inset-right)); top: 8px; }
+html.touch .top { left: calc(6px + env(safe-area-inset-left)); top: 4px; margin: 0; width: 46rem; transform-origin: 0 0; }
+html.touch .top .cmp, html.touch .hp, html.touch .am { display: none; }
+html.touch .sp { left: calc(10px + env(safe-area-inset-left)); top: 66px; bottom: auto; }
+html.touch .feed { left: calc(10px + env(safe-area-inset-left)); right: auto; top: 98px; align-items: flex-start; }
 html.touch .kc .gun, html.touch .plist [data-a="controls"] { display: none; }
+html.touch .mmf { display: none; }
+html.touch .sub { bottom: 92px; }
+html.touch .mm { height: 70px; }
+html.touch .mm canvas { width: 96px; height: 96px; }
