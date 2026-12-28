@@ -392,7 +392,7 @@
     breaker: { pos: [-0.025, -0.012, 0.13, 4, 0, 3, 0], e: PE, g: [[-40.4, -3.9, -225], PQ, [-2, 42, 48, 28, 0, 52, 54, 36, 2, 74, 52, 34, 4, 80, 55, 28, 15, -6, 0, 4, 2]] },
     anvil: { pos: [-0.025, -0.016, 0.13, 4, 0, 3, 0], e: PE, g: [[-43.7, 14.7, -176], PQ, [-2, 36, 40, 24, 0, 50, 46, 30, 2, 72, 48, 26, 4, 80, 46, 30, 15, -8, 0, 4, 2]] },
     longreach: { pos: [-0.030, 0.002, 0.13, 4, 0, 3, 0], e: PE, g: [[-49, -15, -150], PQ, [-2, 42, 50, 30, 0, 50, 54, 36, 2, 66, 54, 32, 4, 72, 56, 32, 26, 8, 0, 2, 2]] },
-    warden: { pos: [0.005, 0.010, 0.085, 4, 0, 1, 0], e: [-0.30, -0.36, -0.10] }
+    warden: { pos: [0.005, 0.010, 0.085, 4, 0, 1, 0], e: [-0.30, -0.36, -0.10], az: -0.50, aL: [-0.38, -0.32, -0.02], aR: [0.40, -0.36, 0.0] } // az, aL, aR: aiming at arm's length, elbows apart
   };
   // ------------------------------------------------------------------ flash and lens
   BW.flashTex = function () { // soft star used by the soldiers
@@ -520,7 +520,7 @@
       const ads = U.ease(U.sat(st.ads || 0)), hip = 1 - ads; this.sprint = D(this.sprint, st.sprint ? 1 : 0, st.sprint ? 9 : 13, dt); this.tac = D(this.tac, st.sprint && st.tac ? 1 : 0, 9, dt); this.slide = D(this.slide, st.slide ? 1 : 0, 10, dt); this.crouch = D(this.crouch, st.crouch ? 1 : 0, 9, dt); this.air = D(this.air, st.air ? 1 : 0, 9, dt); this.strafe = D(this.strafe, st.strafe || 0, 8, dt); this.mv = D(this.mv, Math.min(1.25, (st.speed || 0) / 5) * (st.air || st.slide ? 0.1 : 1), 10, dt); this.trig = D(this.trig, 0, 22, dt);
       const r = st.reload, busy = r ? U.smooth(0, 0.08, r.p === undefined ? 1 : r.p) * U.smooth(1, 0.9, r.p === undefined ? 0 : r.p) : 0, sp = this.sprint * hip * (1 - busy), tac = this.tac * sp, sl = this.slide * hip, H = C.hip;
       // hip <-> aim travels on a slight arc so the sight rises into view
-      const PH = C.ph, arc = Math.sin(PI * ads); let x = H[0] * 0.001 * hip, y = U.lerp(H[1] * 0.001, -M.eye, ads) - arc * 0.010, z = U.lerp(H[2] * 0.001, C.az, ads), rx = H[3] * D2R * hip - arc * 0.03, ry = H[4] * D2R * hip, rz = H[5] * D2R * hip - arc * 0.10;
+      const PH = C.ph, arc = Math.sin(PI * ads); let x = H[0] * 0.001 * hip, y = U.lerp(H[1] * 0.001, -M.eye, ads) - arc * 0.010, z = U.lerp(H[2] * 0.001, PH && PH.az || C.az, ads), rx = H[3] * D2R * hip - arc * 0.03, ry = H[4] * D2R * hip, rz = H[5] * D2R * hip - arc * 0.10;
       // breathing: two detuned waves plus a slow drift
       let vf0 = H[6] + U.clamp((cam.fov - 60) * 0.12, -3, 5), fk1 = 1;
       if (PH) { // follows the field of view setting: wider shows more of the arms, while gun and hand keep their place on the screen
@@ -569,10 +569,10 @@
       let prop = null; if (mel >= 0) { prop = 'knife'; this._free(MELEE, mel, L); } else if (thr >= 0) { prop = thr < THROW.release ? (st.throwKind || 'frag') : null; this._free(THROW, thr, L); } else if (tb > 0) { prop = 'tablet'; this._free(TABLET, tb, L); }
       const E = eq * 0.5; if (E > 0.001 && !K && !prop) { L.p.y -= E * 0.25; L.p.x -= E * 0.10; }
       this.lh.position.copy(L.p); this.lh.quaternion.copy(L.q); this.L.setPose(L.pose);
-      this.eL.set(U.lerp(-0.17, -0.13, ads), -0.40, U.lerp(-0.24, -0.22, ads)); if (prop) this.eL.set(-0.30, -0.36, -0.02); if (PH && !prop) { const e = PH.e; this.eL.lerp(P1.set(e[0] * fk1, e[1] * fk1, e[2]), hip); } this.L.aim(this.eL);
+      this.eL.set(U.lerp(-0.17, -0.13, ads), -0.40, U.lerp(-0.24, -0.22, ads)); if (prop) this.eL.set(-0.30, -0.36, -0.02); if (PH && !prop) { const e = PH.e; if (PH.aL) this.eL.set(...PH.aL); this.eL.lerp(P1.set(e[0] * fk1, e[1] * fk1, e[2]), hip); } this.L.aim(this.eL);
       // ---- right hand
       const Rr = this._t('grip', this.trh); if (rk1) this._hand(rk1, rkP, Rr); else if (spec && spec.rh) this._hand(spec.rh, kp, Rr); if (this.trig > 0.02 && !spec) { Rr.pose[1] += this.trig * 5; Rr.pose[2] += this.trig * 12; } else if (sp > 0.3 || spec || ins || prop) { const e = Math.max(spec ? U.smooth(0, 0.08, kp) * U.smooth(1, 0.92, kp) : 0, sp, ins ? 1 : 0, prop ? 1 : 0) * (spec && spec.rh || rk1 ? 0 : 1); Rr.pose[1] += (12 - Rr.pose[1]) * e; Rr.pose[2] += (14 - Rr.pose[2]) * e; Rr.pose[3] += (8 - Rr.pose[3]) * e; }
-      this.rh.position.copy(Rr.p); this.rh.quaternion.copy(Rr.q); this.H.setPose(Rr.pose); this.eR.set(U.lerp(0.24, 0.20, ads), -0.36, 0.02); this.H.aim(this.eR);
+      this.rh.position.copy(Rr.p); this.rh.quaternion.copy(Rr.q); this.H.setPose(Rr.pose); this.eR.set(U.lerp(0.24, 0.20, ads), -0.36, 0.02); if (PH && PH.aR) this.eR.lerp(P1.set(...PH.aR), ads); this.H.aim(this.eR);
 
       // ---- magazine: seated, falling free or carried by the hand
       let magW = 1; if (P.mag) { const m = P.mag; m.matrixAutoUpdate = false; if (this.attached && T.magInv) { M1.compose(L.p, L.q, ONE).multiply(T.magInv); M2.compose(gp, gq, ONE).invert(); m.matrix.multiplyMatrices(M2, M1); m.visible = true; magW = 0; } else if (drop >= 0 && at && kp < at[0]) { const q = Math.min(drop, 0.8); Q1.setFromAxisAngle(P1.set(1, 0.15, 0.3).normalize(), -q * 2.6); M2.compose(gp, gq, ONE); M1.compose(P1.set(-0.10 * q, -0.55 * q - 5.2 * q * q, -0.05 * q), Q1, ONE); Q2.copy(gq).invert(); P2.copy(P1).applyQuaternion(Q2); const pv = C.TT.mag.p; M1.compose(P2, Q1, ONE); m.matrix.copy(M1); m.visible = q < 0.45; magW = 0; } else { m.matrix.identity(); m.visible = !(spec && spec.gone && kp > spec.gone[0] && kp < spec.gone[1]); } m.matrixWorldNeedsUpdate = true; }

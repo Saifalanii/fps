@@ -478,7 +478,7 @@
     }
 
     setQuality(name) {
-      let Q = QUAL[name]; if (!Q) return; if (BW.touch) Q = Object.assign({}, Q, name === 'low' ? { ms: 2, scale: 1.15, sh: 3072 } : {}); this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
+      let Q = QUAL[name]; if (!Q) return; if (BW.touch) Q = Object.assign({}, Q, name === 'low' ? { ms: 2, scale: 1, sh: 3072 } : {}); this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; this._try = null; this._stuck = false; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
       const size = (sh, n) => { if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { if (sh.map.depthTexture) sh.map.depthTexture.dispose(); sh.map.dispose(); sh.map = null; } sh.needsUpdate = true; } };
       size(this.sun.shadow, Q.sh); size(this.sunNear.shadow, Q.nsh || 16); this.resize();
     }
@@ -486,17 +486,30 @@
     // name: a quality level, or 'auto' to let the measured speed decide
     choose(name) { this.auto = name === 'auto'; const q = this.auto ? this.autoQ : name; if (this.qName !== q) this.setQuality(q); }
 
+    // Phones: no GPU timer and a 60 Hz display. Give up resolution only when it really helps, and win it back when there is room again.
+    _adaptTouch(dt) {
+      if (dt > 0.12) return; // loading hitch or a return from the background, says nothing about the GPU
+      this.avg = this.avg ? this.avg * 0.97 + dt * 0.03 : dt; this.slow = (this.slow || 0) + dt; if (this.slow < 4) return; this.slow = 0;
+      const max = this.q.scale, lo = max * 0.76, a = this.avg, t = this._try, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); };
+      if (t) { this._try = null; if (t.down) { if (a > t.avg * 0.92) { this._stuck = true; set(t.from); return; } } else if (a > 1 / 50) { this.ups++; set(t.from); return; } } // a step down that gained nothing (30 fps power saving, busy CPU) is taken back
+      if (a > 1 / 42 && !this._stuck && this.scale > lo) { this._try = { down: true, avg: a, from: this.scale }; set(Math.max(lo, this.scale - 0.12)); }
+      else if (a < 1 / 56 && this.scale < max && this.ups < 3) { this._try = { from: this.scale }; set(Math.min(max, this.scale + 0.08)); }
+    }
+
     // Too slow? With automatic quality give up effects first. Resolution goes last and never far, because a stretched picture is a blurry one.
     // Trade internal resolution for frame rate. The GPU timer (where available) tells a slow GPU from a busy CPU or a 60 Hz display.
     adapt(dt) {
+      if (BW.touch) return this._adaptTouch(dt);
       this.avg = this.avg ? this.avg * 0.97 + dt * 0.03 : dt; this.slow = (this.slow || 0) + dt; if (this.slow < 2.5) return;
-      const max = this.q.scale, lo = Math.min(max, BW.touch ? 0.85 : Math.max(0.5, 0.7 / Math.min(window.devicePixelRatio || 1, 1.5))), g = this.gpuMs, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); this.slow = 0; };
-      if (this.avg > 1 / (BW.touch ? 40 : 50) && (!g || g > this.avg * 1000 * 0.55)) { const dn = { ultra: 'high', high: 'medium', medium: 'low' }[this.qName]; if (this.auto && dn) { this.autoQ = dn; this.setQuality(dn); } else if (this.scale > lo) set(Math.max(lo, this.scale - 0.12)); }
+      const max = this.q.scale, lo = Math.min(max, Math.max(0.5, 0.7 / Math.min(window.devicePixelRatio || 1, 1.5))), g = this.gpuMs, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); this.slow = 0; };
+      if (this.avg > 1 / 50 && (!g || g > this.avg * 1000 * 0.55)) { const dn = { ultra: 'high', high: 'medium', medium: 'low' }[this.qName]; if (this.auto && dn) { this.autoQ = dn; this.setQuality(dn); } else if (this.scale > lo) set(Math.max(lo, this.scale - 0.12)); }
       else if (this.scale < max && this.ups < 8 && (g ? g < 7.5 && this.avg < 1 / 55 : this.avg < 1 / 80)) { this.ups++; set(Math.min(max, this.scale + 0.08)); }
     }
 
     resize() {
-      const w = innerWidth, h = innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5) * this.scale;
+      const w = innerWidth, h = innerHeight, real = window.devicePixelRatio || 1;
+      // phones have dense screens: aim for about 2.1 million pixels (2.4 per point on an iPhone) instead of the desktop cap, or everything far away turns to mush
+      const dpr = (BW.touch ? Math.min(real, Math.max(1.25, Math.sqrt(2.1e6 / (w * h)))) : Math.min(real, 1.5)) * this.scale;
       const W = Math.max(320, Math.round(w * dpr)), H = Math.max(180, Math.round(h * dpr)), Q = this.q;
       this.r.setPixelRatio(1); this.r.setSize(W, H, false);
       this.w = W; this.h = H; const as = W / H;
@@ -578,7 +591,7 @@
       const P = this.pUp.uniforms; let up = B[5].d.texture, uw = B[5].w, uh = B[5].h; for (let i = 4; i >= 0; i--) { const b = B[i]; P.tA.value = up; P.tB.value = b.d.texture; P.uPx.value.set(1 / uw, 1 / uh); P.uK.value = 0.66; this._blit(this.pUp, b.u); up = b.u.texture; uw = b.w; uh = b.h; }
       const la = this.rtL[this.lumI], lb = this.rtL[1 - this.lumI], lu = this.pLum.uniforms, s = this._a.copy(Z).multiplyScalar(500).add(cp), ez = cam.matrixWorldInverse.elements, vz = -(ez[2] * s.x + ez[6] * s.y + ez[10] * s.z + ez[14]); s.applyMatrix4(this.vp); lu.uSun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, vz > 0 ? 1 : 0);
       lu.tA.value = B[4].d.texture; lu.tP.value = la.texture; lu.uK.value = this.lumReset ? 1 : 1 - Math.exp(-dt * 1.7); lu.uKs.value = this.lumReset ? 1 : 1 - Math.exp(-dt * 12); lu.uAsp.value = W / H; this.lumReset = false; this._blit(this.pLum, lb); this.lumI = 1 - this.lumI;
-      const F = this.pFinal.uniforms; F.tC.value = this.rtD.texture; F.tB.value = up; F.tL.value = lb.texture; F.uT.value = this.frame % 512 * 0.137; F.uAspect.value = W / H; F.uSharp.value = Q.taa ? 0.72 : this.scale < 0.95 ? 0.55 : 0.30;
+      const F = this.pFinal.uniforms; F.tC.value = this.rtD.texture; F.tB.value = up; F.tL.value = lb.texture; F.uT.value = this.frame % 512 * 0.137; F.uAspect.value = W / H; F.uSharp.value = Q.taa ? 0.72 : BW.touch ? 0.62 : this.scale < 0.95 ? 0.55 : 0.30;
       F.uHurt.value = u.hurt; F.uLow.value = u.low; F.uFlash.value = u.flash; F.uAds.value = u.ads; F.uGray.value = u.gray;
       this._blit(this.pFinal, null); if (this.tx !== undefined) this._q();
     }
