@@ -292,6 +292,13 @@
     high: { ms: 2, vms: 4, sh: 4096, nsh: 2048, every: 2, ao: 2, vol: 18, ssr: 1, taa: 1, pom: 1, det: 1, dof: 1, scale: 1, sky: [4096, 1024, 96] },
     ultra: { ms: 4, vms: 4, sh: 4096, nsh: 3072, every: 1, ao: 3, vol: 32, ssr: 1, taa: 1, pom: 1, det: 1, dof: 1, scale: 1.25, sky: [4096, 1024, 128] }
   };
+  // Phones: Safari kills a page that takes too much memory. Higher levels add effects here, never pixels, samples or huge shadow maps, so all of them stay near the size of 'low'.
+  const PHONE = {
+    low: { ms: 2, scale: 1, sh: 3072 },
+    medium: { ms: 2, vms: 2, sh: 3072, nsh: 1024, scale: 1, sky: [2048, 512, 64] },
+    high: { ms: 0, vms: 2, sh: 3072, nsh: 1536, every: 3, ao: 1, vol: 10, scale: 1, sky: [3072, 768, 64] },
+    ultra: { ms: 0, vms: 2, sh: 3072, nsh: 2048, every: 2, ao: 2, vol: 16, scale: 1, sky: [3072, 768, 96] }
+  };
 
   class Renderer {
     constructor(canvas) {
@@ -478,7 +485,7 @@
     }
 
     setQuality(name) {
-      let Q = QUAL[name]; if (!Q) return; if (BW.touch) Q = Object.assign({}, Q, name === 'low' ? { ms: 2, scale: 1, sh: 3072 } : {}); this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; this._try = null; this._stuck = false; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
+      let Q = QUAL[name]; if (!Q) return; if (BW.touch) Q = Object.assign({}, Q, PHONE[name]); this.qName = name; this.q = Q; this.scale = Q.scale; this.slow = 0; this.avg = 0; this.ups = 0; this._try = null; this._stuck = false; GU.uQ.value.set(Q.pom, Q.det, Q.ssr, 0);
       const size = (sh, n) => { if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { if (sh.map.depthTexture) sh.map.depthTexture.dispose(); sh.map.dispose(); sh.map = null; } sh.needsUpdate = true; } };
       size(this.sun.shadow, Q.sh); size(this.sunNear.shadow, Q.nsh || 16); this.resize();
     }

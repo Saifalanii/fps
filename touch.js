@@ -11,7 +11,19 @@
   I._ask = function () {};
   // a new phone player starts on the light graphics preset; Auto still adapts from there
   const choose = BW.Renderer.prototype.choose;
-  BW.Renderer.prototype.choose = function (name) { if (!this._phone) { this._phone = true; this.autoQ = 'low'; } return choose.call(this, name); };
+  // Safety net: a mark stays in storage while a raised quality is on screen. Leaving the page normally removes it; if it is still there at the next start, the game crashed and goes back to Auto.
+  const MARK = 'bw_gfx_mark', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } return null; };
+  const toAuto = () => { try { const o = JSON.parse(ls('bw_settings')) || {}; o.quality = 'auto'; ls('bw_settings', JSON.stringify(o)); } catch (e) { /* nothing saved */ } };
+  let raised = false, fellBack = false; const mark = () => ls(MARK, raised && !document.hidden ? '1' : null);
+  if (ls(MARK)) { toAuto(); ls(MARK, null); fellBack = true; }
+  document.addEventListener('visibilitychange', mark); addEventListener('pagehide', () => ls(MARK, null)); addEventListener('pageshow', mark);
+  BW.Renderer.prototype.choose = function (name) {
+    if (!this._phone) {
+      this._phone = true; this.autoQ = 'low';
+      this.r.domElement.addEventListener('webglcontextlost', () => { if (raised) toAuto(); ls(MARK, null); const t = +ls('bw_gfx_lost') || 0; if (Date.now() - t > 60000) { ls('bw_gfx_lost', String(Date.now())); location.reload(); } });
+    }
+    raised = name !== 'auto' && name !== 'low'; mark(); return choose.call(this, name);
+  };
 
   const LOOK = 2.4;                 // drag-to-look speed
   let autoFire = true; try { autoFire = localStorage.getItem('bw_autofire') !== '0'; } catch (e) { /* storage blocked */ }
@@ -115,6 +127,7 @@
 
   function frame() {
     requestAnimationFrame(frame); const hud = BW.hud, G = BW.G; if (!hud || !G || !G.player) return;
+    if (fellBack && BW.ready && hud.screen === 'menu') { fellBack = false; hud.notice('That graphics level was too heavy for this phone, so it is back on Auto.'); }
     const game = hud.screen === 'game' && !BW.paused;
     if (game !== wasGame) { wasGame = game; root.classList.toggle('on', game); if (!game) releaseAll(); }
     if (!game) { shown = ''; return; }

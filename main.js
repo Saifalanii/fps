@@ -20,7 +20,7 @@
     await step('LOADING ORDNANCE', () => { BW.FX = new BW.Effects(R, L.world); }, 0.06); const G = new BW.Game(R, L, BW.nav);
     await step('BRIEFING THE SQUAD', () => { if (BW.Soldier.prebuild) BW.Soldier.prebuild(); G.startAttract(); G.player.ghost(true); G.player.hideBody(); }, 0.08);
     await step('FINAL CHECKS', () => prewarm(R, G), 0.06);
-    for (const id in BW.WEAPONS) await step('PHOTOGRAPHING THE ARMOURY', () => hud.setGunArt(id, gunArt(R, id)), 0.03 / 7); BW.vm.set('corvus'); art = null;
+    for (const id in BW.WEAPONS) await step('PHOTOGRAPHING THE ARMOURY', () => hud.setGunArt(id, gunArt(R, id)), 0.03 / 7); BW.vm.set('corvus'); if (art) art.rt.dispose(); art = null;
     applySettings(hud.settings); hud.setProfile(G.profile); wire(hud, G, R); hud.loading(1, 'READY'); await tick(); hud.show('menu'); loop(R, G, hud);
     // start.bat opens the page with ?fast and has already asked for the best chip there is
     if (R.weak && /Windows/.test(navigator.userAgent) && !/[?&]fast\b/.test(location.search)) hud.notice('Running on ' + R.gpuName + '. If this PC has a faster graphics chip, open the game with start.bat to use it.'); BW.ready = true; BW.readyAt = performance.now();
