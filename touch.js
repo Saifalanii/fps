@@ -5,8 +5,6 @@
   const TOUCH = /[?&]touch\b/.test(q) || (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
   BW.touch = TOUCH; if (!TOUCH) return;
   document.documentElement.classList.add('touch');
-  // weapon hold for wide phone screens: [x, y, z (m), fov, left elbow x, y, z, pitch, yaw, roll (deg)]
-  BW.PHONE_POSE = [-0.012, -0.012, -0.155, 6, 0.07, -0.48, -0.27, 1, 5, 0]; // compact hold near the centre, arms coming up from below
   const I = BW.Input.prototype;
   // no pointer lock on a phone
   I.capture = function () { this.clear(); this.on = true; this.locked = false; this.free = false; };
