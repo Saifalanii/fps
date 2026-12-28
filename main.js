@@ -3,14 +3,15 @@
   'use strict';
   const U = BW.U; const tick = () => new Promise(r => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 40); });
   // slow dolly shots behind the menu: [from xyz, to xyz, look from, look to]
-  const SHOTS = BW.SHOTS = [
+  const SHOTS = BW.SHOTS = BW.MAP === 'deck' ? [
+    [[-13.5, 5.6, -13.5], [-10, 6.2, -14], [2, 0.5, 1], [4, 0.5, 0]], [[13.6, 1.8, 9.2], [9.4, 1.7, 9.6], [-6, 1.6, 9], [-12, 1.4, 7]], [[0.4, 1.7, 13.4], [-0.3, 1.8, 8.6], [0, 1.4, -6], [0, 1.3, -10]], [[24, 13, 26], [30, 12, 20], [0, 0, 0], [0, 0, -2]], [[13, 4.4, -4], [9, 4.5, -4.2], [-2, 1, 3], [-6, 1, 4]]] : [
     [[20, 3.4, -28], [12, 2.9, -28.6], [-8, 1.6, -18], [-13, 2, -19]], [[27, 7.5, 34], [20, 6.6, 33.4], [-4, 1.5, 20], [-8, 1.2, 15]], [[-14, 7.8, -9], [-7.5, 7.3, -9.8], [6, 1, -24], [11, 1.5, -26]],
     [[15.2, 2.1, 38.4], [18.6, 2.5, 38.3], [44, 4.2, 43], [48, 4.6, 42]], [[-55, 2.3, 9.5], [-51, 2.6, 8], [-22, 2.6, -5], [-21, 2.4, -6]], [[30, 2.0, -33.2], [22, 2.2, -33.4], [-14, 3.2, -32], [-16, 3.4, -32]], [[-18.2, 5.1, 8.2], [-15.4, 4.7, 8.6], [10, 1.2, -4], [13, 1.4, 0]], [[47.5, 3.0, -1.5], [44.5, 3.2, 1.5], [28, 2.2, 8], [25, 2.0, 10]]];
 
   async function boot() {
     const hud = BW.hud = new BW.HUD(); let done = 0; const step = async (label, fn, w) => { hud.loading(done, label); await tick(); const r = await fn(); done += w; hud.loading(done, label); return r; }; hud.show('loading');
     const canvas = document.getElementById('c'); let L, lay, R;
-    await step('CHARTING THE HARBOUR', () => { L = BW.L = BW.buildLevel(); BW.world = L.world; lay = BW.layoutLightmap(L); }, 0.06);
+    await step(BW.MAP === 'deck' ? 'BOARDING THE SHIP' : 'CHARTING THE HARBOUR', () => { L = BW.L = BW.buildLevel(); BW.world = L.world; lay = BW.layoutLightmap(L); }, 0.06);
     const jobs = BW.Tex.jobs(); for (const [n, fn] of jobs) await step('WEATHERING SURFACES', fn, 0.34 / jobs.length); BW.GU.uNoise.value = BW.Tex.noise;
     await step('READING THE LIGHT', () => BW.loadLight(lay), 0.06); R = BW.R = new BW.Renderer(canvas); R.choose(hud.settings.quality);
     await step('RAISING THE TOWN', () => { BW.buildLevelMesh(L, lay, R.scene); R.scene.add(BW.makeSky(60)); }, 0.12);

@@ -154,7 +154,7 @@
     const tint = new Map(); for (const b of L.boxes || []) if (b.col) tint.set(b.col, b);
     const R = (q, g) => { c.save(); c.translate(q.x, q.z); if (q.yaw) c.rotate(-q.yaw); const w = q.hx + (g || 0), h = q.hz + (g || 0); c.beginPath(); c.rect(-w, -h, w * 2, h * 2); c.restore(); };
     // ground, tinted by its material
-    c.fillStyle = '#0c1216'; c.fillRect(MAP.x0, MAP.z0, MAP.w, MAP.h);
+    c.fillStyle = BW.MAP === 'deck' ? '#0e2c3d' : '#0c1216'; c.fillRect(MAP.x0, MAP.z0, MAP.w, MAP.h);
     const gr = cols.filter(q => top(q) < 0.4 && bot(q) < -0.2 && q.hx * q.hz > 12); let zMax = -1e9;
     for (const q of gr) { const b = tint.get(q), m = b && BW.MATS && BW.MATS[b.mats[2]], l = m ? (m.alb[0] + m.alb[1] + m.alb[2]) / 3 : 0.15, v = 38 + Math.sqrt(l) * 78; c.fillStyle = 'rgb(' + (v * 0.86 | 0) + ',' + (v * 0.98 | 0) + ',' + (v * 1.06 | 0) + ')'; R(q); c.fill(); zMax = Math.max(zMax, q.z + q.hz); }
     // sea with a few swell lines
@@ -188,7 +188,7 @@
 
   // ------------------------------------------------------------------ texts
   const MODES = {
-    tdm: { name: 'Team Deathmatch', desc: 'Two squads, one harbour. First side to the score limit wins.' },
+    tdm: { name: 'Team Deathmatch', desc: 'Two squads, one map. First side to the score limit wins.' },
     dom: { name: 'Domination', desc: 'Take and hold three positions. Every one you own keeps scoring.' },
     survival: { name: 'Holdout', desc: 'Your squad against the tide. Each wave lands harder than the last.' }
   };
@@ -302,14 +302,14 @@
     _buildMenu() {
       const S = this.scr.menu = mk('section', 'scr menu ptr', '', this.ui); S.dataset.tab = 'play';
       S.innerHTML = '<div class="shade"></div><div class="shade full"></div><div class="wrap"><header class="bar">' + wm('BREAKWATER') + '<nav class="tabs">' + [['play', 'Play'], ['loadout', 'Loadout'], ['settings', 'Settings'], ['controls', 'Controls']].map(t => '<button class="tab" data-f data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + '</nav><div class="prof"><div class="pt"><div class="pl"><b id="pf-n"></b><span id="pf-x"></span></div><div class="xp"><div id="pf-b"></div></div></div><div class="rk" id="pf-r"></div></div></header>' +
-        '<main><div class="page" data-p="play"><div class="play-l"><div class="lbl">Mode</div><div class="modes">' + Object.keys(MODES).map(m => '<button class="mode" data-f data-mode="' + m + '"><canvas></canvas><div class="mt"><h3>' + MODES[m].name + '</h3><p>' + MODES[m].desc + '</p></div></button>').join('') + '</div><div class="diff"><div class="lbl">Difficulty</div><div class="seg">' + DIFF.map((d, i) => '<button data-f data-diff="' + i + '">' + d[0] + '</button>').join('') + '</div><p id="df-d"></p></div><button class="go" data-f id="go"><b>DEPLOY</b><span id="go-s"></span></button></div>' +
+        '<main><div class="page" data-p="play"><div class="play-l"><div class="lbl">Mode</div><div class="modes">' + Object.keys(MODES).map(m => '<button class="mode" data-f data-mode="' + m + '"><canvas></canvas><div class="mt"><h3>' + MODES[m].name + '</h3><p>' + MODES[m].desc + '</p></div></button>').join('') + '</div><div class="maps"><div class="lbl">Map</div><div class="seg">' + Object.keys(BW.MAPS).map(m => '<button data-f data-map="' + m + '" class="' + (m === BW.MAP ? 'on' : '') + '">' + BW.MAPS[m].name + '<small>' + BW.MAPS[m].desc + '</small></button>').join('') + '</div></div><div class="diff"><div class="lbl">Difficulty</div><div class="seg">' + DIFF.map((d, i) => '<button data-f data-diff="' + i + '">' + d[0] + '</button>').join('') + '</div><p id="df-d"></p></div><button class="go" data-f id="go"><b>DEPLOY</b><span id="go-s"></span></button></div>' +
         '<div class="play-r"><div id="pl-g"></div><h2 id="pl-n"></h2><p id="pl-d"></p><button class="btn" data-f id="pl-c">Change loadout</button></div></div>' +
         '<div class="page" data-p="loadout"><div class="lo-list">' + BW.LOADOUTS.map((l, i) => '<button class="lo" data-f data-lo="' + l.id + '"><span class="n">' + (i + 1) + '</span><b>' + esc(l.name) + '<small>' + esc(BW.WEAPONS[l.prim].name) + '</small></b>' + this.gun(l.prim) + '</button>').join('') + '</div><div class="lo-r"><div class="lo-head"><div><h2 id="lo-n"></h2><p id="lo-c"></p></div><span id="lo-d"></span></div><div class="lo-art"><i class="gun" id="lo-g"></i><div class="chart"></div></div><div class="lo-b"><div class="stats" id="lo-s"></div><div class="kit" id="lo-k"></div></div></div></div>' +
         '<div class="page" data-p="settings"></div><div class="page" data-p="controls"></div></main><footer class="foot"><span>' + key('Q', 1) + key('E', 1) + 'Tabs</span><span>' + key('\u2190\u2191\u2193\u2192', 1) + 'Navigate</span><span>' + key('ENTER', 1) + 'Select</span><em>Best with headphones</em></footer></div>';
       this.setEl = this._buildSettings(); this.ctlEl = mk('div', 'ctl', CONTROLS.map(c => '<div><h3>' + c[0] + '</h3><ul>' + c[1].map(r => '<li><span>' + r[0] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</span><span>' + r[1].map(k => k === '\u2013' ? '<i>\u2013</i>' : key(k)).join('') + '</span></li>').join('') + '</ul></div>').join(''));
       S.addEventListener('click', e => {
         const b = e.target.closest('[data-f]'); if (!b) return; const d = b.dataset;
-        if (d.tab) this.tab(d.tab); else if (d.mode) { this.setup.mode = d.mode; snd('click'); this._syncMenu(); } else if (d.diff) { this.setup.diff = +d.diff; snd('click'); this._syncMenu(); }
+        if (d.map) { if (d.map !== BW.MAP) { snd('click'); try { localStorage.setItem('bw_map', d.map); } catch (err) { /* storage blocked */ } location.reload(); } } else if (d.tab) this.tab(d.tab); else if (d.mode) { this.setup.mode = d.mode; snd('click'); this._syncMenu(); } else if (d.diff) { this.setup.diff = +d.diff; snd('click'); this._syncMenu(); }
         else if (d.lo) { this.setup.loadout = d.lo; snd('click'); this._syncMenu(); this.on.loadout && this.on.loadout(d.lo); } else if (b.id === 'go') this.deploy(); else if (b.id === 'pl-c') this.tab('loadout');
       });
       $$('[data-mode],[data-lo]', S).forEach(b => b.addEventListener('dblclick', () => { if (b.dataset.mode) this.deploy(); }));
@@ -323,7 +323,7 @@
     _syncMenu() {
       const S = this.scr.menu, u = this.setup, lo = BW.LOADOUTS.find(l => l.id === u.loadout) || BW.LOADOUTS[0], w = BW.WEAPONS[lo.prim], s2 = BW.WEAPONS[lo.sec]; store.set('bw_setup', u);
       $$('[data-mode]', S).forEach(b => { const on = b.dataset.mode === u.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $$('[data-diff]', S).forEach(b => { const on = +b.dataset.diff === u.diff; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $$('[data-lo]', S).forEach(b => { const on = b.dataset.lo === lo.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-      txt($('#df-d'), DIFF[u.diff][1]); $('#go-s').innerHTML = modeName(u.mode) + '<br>' + DIFF[u.diff][0]; $('#pl-g').innerHTML = this.gun(lo.prim, 1); txt($('#pl-n'), w.name); txt($('#pl-d'), lo.name.charAt(0) + lo.name.slice(1).toLowerCase() + ' loadout, with ' + s2.name);
+      txt($('#df-d'), DIFF[u.diff][1]); $('#go-s').innerHTML = modeName(u.mode) + '<br>' + BW.MI.name + ', ' + DIFF[u.diff][0]; $('#pl-g').innerHTML = this.gun(lo.prim, 1); txt($('#pl-n'), w.name); txt($('#pl-d'), lo.name.charAt(0) + lo.name.slice(1).toLowerCase() + ' loadout, with ' + s2.name);
       if (this._loShown === lo.id) return; this._loShown = lo.id; txt($('#lo-n'), w.name); txt($('#lo-c'), w.cls.charAt(0) + w.cls.slice(1).toLowerCase()); txt($('#lo-d'), w.desc);
       const g = $('#lo-g'); g.className = 'gun gb-' + lo.prim; void g.offsetWidth; g.classList.add('in');
       const box = $('#lo-s'); if (!box.firstChild) box.innerHTML = weaponStats(w).map(() => '<div class="stat"><div><span></span><b></b></div><div class="m"><i></i></div></div>').join('');
@@ -338,7 +338,7 @@
     _modeArt() {
       const S = this.scr.menu; if (!S || !MAP.cv) return; const L = this.L || {};
       $$('.mode', S).forEach(b => {
-        const cv = $('canvas', b), w = 240, h = 330, k = this.k; cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d'), m = b.dataset.mode, pm = w / (m === 'dom' ? 104 : 80); c.scale(k, k); c.fillStyle = '#0c1216'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h * 0.33); c.imageSmoothingQuality = 'high'; drawBase(c, 0, -1, pm);
+        const cv = $('canvas', b), w = 240, h = 330, k = this.k; cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d'), m = b.dataset.mode, pm = w / (BW.MAP === 'deck' ? 44 : m === 'dom' ? 104 : 80); c.scale(k, k); c.fillStyle = '#0c1216'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h * 0.33); c.imageSmoothingQuality = 'high'; drawBase(c, 0, -1, pm);
         c.fillStyle = 'rgba(9,14,18,.22)'; c.fillRect(-w, -h, w * 2, h * 2); c.lineCap = 'butt'; c.lineJoin = 'miter';
         const arrow = (x0, z0, x1, z1, wd, col) => { const a = Math.atan2(z1 - z0, x1 - x0), l = Math.hypot(x1 - x0, z1 - z0); c.save(); c.translate(x0, z0); c.rotate(a); c.beginPath(); c.moveTo(0, -wd * 0.35); c.lineTo(l - wd * 1.5, -wd * 0.5); c.lineTo(l - wd * 1.5, -wd * 1.15); c.lineTo(l, 0); c.lineTo(l - wd * 1.5, wd * 1.15); c.lineTo(l - wd * 1.5, wd * 0.5); c.lineTo(0, wd * 0.35); c.closePath(); const g = c.createLinearGradient(0, 0, l * 0.6, 0); g.addColorStop(0, col + '00'); g.addColorStop(1, col); c.fillStyle = g; c.fill(); c.restore(); };
         if (m === 'tdm') { arrow(-118, -58, -10, -46, 13, ALLY); arrow(-118, 34, -26, 12, 13, ALLY); arrow(118, -20, 14, -14, 13, FOE); arrow(118, 62, 16, 42, 13, FOE); }

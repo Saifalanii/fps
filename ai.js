@@ -2,6 +2,7 @@
 // Everything a bot knows about an enemy comes from a Contact (seen, heard, felt or called out by a team-mate).
 (function (BW) {
   'use strict';
+  const LB = BW.MI.B;
   const U = BW.U, F = BW.F, PI = Math.PI, TAU = PI * 2, DEG = PI / 180;
   const CS = 0.5, X0 = -60, Z0 = -41;
   const G_BODY = 19, STEP = 0.5;
@@ -187,7 +188,7 @@
       if (wep) this.main = wep; this.wep = this.main; const w = this.wd; this.x = p.x; this.y = p.y || 0; this.z = p.z; this.yaw = p.yaw || 0; this.pitch = 0; this.vx = this.vy = this.vz = 0; this.grounded = true; this.hp = this.maxHp; this.alive = true; this.blind = 0; this.spawnProt = Math.max(this.spawnProt, 1.0); this.crouch = 0; this.streak = 0; this.hidden = false;
       if (this.body.rag) this.body.endRagdoll(); if (this.body.group) this.body.group.visible = true; this.body.setGun(this.wep); this.ammo = this.mag = w.mag; this.pAmmo = BW.WEAPONS.warden ? BW.WEAPONS.warden.mag : 0; this.reloading = false; this.reset(); for (const c of this.con) if (c) c.reset(c.actor);
       this.nades = this.kind === 'heavy' ? 0 : rnd() < 0.25 + this.sk.nade ? 1 : 0; this.nadeKind = rnd() < 0.78 || this.skill < 1 ? 'frag' : rnd() < 0.65 ? 'flash' : 'smoke';
-      this.lane = U.rand(-37, 37); this.buddy = rnd() < 0.34 || this.G.mode === 'survival'; this.climb = rnd() < 0.28; this.aggr = U.clamp(this.sk.push + U.rand(-0.25, 0.3) + (this.kind === 'rusher' ? 0.6 : 0), 0, 1); this.flank = rnd(); this.appr = rnd() * TAU; this.raid = this.G.mode === 'dom' && rnd() < 0.42; if (this.raid) this.lane = rnd() < 0.5 ? U.rand(-36, -20) : U.rand(20, 35); this.sniper = this.kind === 'sniper' || this.main === 'longreach'; this.goLane = 0;
+      this.lane = U.rand(-LB.lane, LB.lane); this.buddy = rnd() < 0.34 || this.G.mode === 'survival'; this.climb = rnd() < 0.28; this.aggr = U.clamp(this.sk.push + U.rand(-0.25, 0.3) + (this.kind === 'rusher' ? 0.6 : 0), 0, 1); this.flank = rnd(); this.appr = rnd() * TAU; this.raid = this.G.mode === 'dom' && rnd() < 0.42; if (this.raid) this.lane = rnd() < 0.5 ? U.rand(-36, -20) : U.rand(20, 35); this.sniper = this.kind === 'sniper' || this.main === 'longreach'; this.goLane = 0;
       this.animate(0.016);
     }
     hide() { if (this.body.rag) this.body.endRagdoll(); if (this.body.group) this.body.group.visible = false; this.alive = false; this.hidden = true; }
@@ -478,7 +479,7 @@
         for (let i = 0; i < mates.length; i++) { const m = mates[i]; if (m !== this && m.isBot && m.gT > 0 && m.st === 'roam' && hyp(m.gx - M.x[k], m.gz - M.z[k]) < 11) v -= 0.55; }
         if (bud) { const pd = hyp(P.x - M.x[k], P.z - M.z[k]); v += pd < 20 ? 0.9 : -Math.min(1, (pd - 20) / 30); } if (v > bv) { bv = v; best = k; }
       }
-      if (best < 0) return false; if (rnd() < 0.3) this.lane = U.rand(-37, 37); this.gx = M.x[best]; this.gy = M.y[best]; this.gz = M.z[best]; this.gs = best; this.gT = t; this.path = null; this.arrived = false; M.seen[best] = t; return true;
+      if (best < 0) return false; if (rnd() < 0.3) this.lane = U.rand(-LB.lane, LB.lane); this.gx = M.x[best]; this.gy = M.y[best]; this.gz = M.z[best]; this.gs = best; this.gT = t; this.path = null; this.arrived = false; M.seen[best] = t; return true;
     }
     domGoal(t, keepFace) {
       const f = this.G.flags[this.flag], r = f.r || 5, d = hyp(f.x - this.x, f.z - this.z), inside = d < r * 0.92; if (this.st !== 'flag' && !keepFace) { this.set('flag'); this.gT = -99; }
@@ -499,8 +500,8 @@
       const px = p._rx === undefined ? p.x : p._rx, pz = p._rz === undefined ? p.z : p._rz, d = hyp(px - this.x, pz - this.z), left = this.D.foes[1 - this.team].length;
       if (this.gT < 0 || t - this.gT > (d < 25 ? 5 : 9) || (this.arrived && this.path)) {
         let R = this.kind === 'rusher' || left < 4 ? 0 : d > 34 ? 17 : d > 20 ? 8 : 0; if (this.arrived) R = 0; if (this.gT > 0 && R && rnd() < 0.5) this.appr = wrap(this.appr + U.rand(-0.7, 0.7));
-        const k = this.G.nav.nearest(U.clamp(px + Math.cos(this.appr) * R, -59, 59), R ? 0 : p._ry || 0, U.clamp(pz + Math.sin(this.appr) * R, -40, 38.5), 5); if (k >= 0) { this.gx = this.G.nav.x[k]; this.gy = this.G.nav.y[k]; this.gz = this.G.nav.z[k]; }
-        this.gT = t; this.path = null; this.arrived = false; this.lane = U.clamp(pz + Math.sin(this.appr) * 22, -36, 37);
+        const k = this.G.nav.nearest(U.clamp(px + Math.cos(this.appr) * R, -LB.x, LB.x), R ? 0 : p._ry || 0, U.clamp(pz + Math.sin(this.appr) * R, LB.z0, LB.z1), 5); if (k >= 0) { this.gx = this.G.nav.x[k]; this.gy = this.G.nav.y[k]; this.gz = this.G.nav.z[k]; }
+        this.gT = t; this.path = null; this.arrived = false; this.lane = U.clamp(pz + Math.sin(this.appr) * 22 * BW.MI.sc, -LB.lane, LB.lane);
       }
       this.goTo(this.gx, this.gy, this.gz, 30, t, 0); this.travel(t, d < 13 && this.kind !== 'rusher'); if (d < 20 && !this.wantSprint) this.ads = 1;
     }
@@ -712,7 +713,7 @@
       const n = this.stN; this.D.stat.stuck++; this.side = rnd() < 0.5 ? -1 : 1; this.sideT = t + 0.35; if (n === 2) { if (this.grounded && this.st !== 'fight') this.jump = 5.4; } else if (n === 3) { this.path = null; this.sdir = -this.sdir; } else if (n === 5) { this.path = null; this.gT = -99; this.redo = true; this.freeCover(); if (this.st === 'check' && this.ckc) { this.ckc.checked = 2; } } else if (n > 9) { this.rescue(); this.stN = 0; }
       if (this.st === 'fight') { this.sdir = -this.sdir; this.sT = t + 0.8; }
     }
-    rescue() { const n = this.G.nav, k = n.nearest(U.clamp(this.x, -59, 59), Math.max(0, this.y), U.clamp(this.z, -40, 38.5), 8); this.D.stat.warp++; if (k < 0) return; this.x = n.x[k]; this.y = n.y[k]; this.z = n.z[k]; this.vx = this.vz = this.vy = 0; this.grounded = true; this.path = null; }
+    rescue() { const n = this.G.nav, k = n.nearest(U.clamp(this.x, -LB.x, LB.x), Math.max(0, this.y), U.clamp(this.z, LB.z0, LB.z1), 8); this.D.stat.warp++; if (k < 0) return; this.x = n.x[k]; this.y = n.y[k]; this.z = n.z[k]; this.vx = this.vz = this.vy = 0; this.grounded = true; this.path = null; }
     footstep(kind) { const g = this.G.world.groundCol, s = g ? g.surf : 'concrete', x = this.x, y = this.y, z = this.z; if (BW.A && BW.A.step) BW.A.step(s, x, y, z, false, kind); if (BW.FX && BW.FX.step) BW.FX.step(x, y, z, s, kind === 'run' ? 1 : 0.5); if (this.G.noise && kind !== 'crouch') this.G.noise(x, y, z, kind === 'run' ? 15 : 8, this, 'step'); }
 
     // ---------------------------------------------------------------- body: feet follow movement, torso follows the aim
@@ -745,8 +746,8 @@
     for (let i = 0; i < P.length; i++) {
       const p = P[i]; let v = rnd() * 0.5, ne = 1e9, nm = 1e9;
       for (let j = 0; j < A.length; j++) { const a = A[j]; if (a === actor || !a.alive) continue; const d = hyp(a.x - p.x, a.z - p.z); if (a.team === team) { if (d < nm) nm = d; } else if (d < ne) ne = d; }
-      if (ne < 13) v -= 12 - ne * 0.4; else if (ne < 30) v -= (30 - ne) * 0.12; if (nm < 1.6) v -= 6;
-      const home = p.team === team ? 1 : p.team === 1 - team ? -1 : 0, west = team === 0 ? -p.x / 60 : p.x / 60;
+      ne /= BW.MI.sc; if (nm < 1e8 && nm > 1.6) nm /= BW.MI.sc; if (ne < 13) v -= 12 - ne * 0.4; else if (ne < 30) v -= (30 - ne) * 0.12; if (nm < 1.6) v -= 6;
+      const home = p.team === team ? 1 : p.team === 1 - team ? -1 : 0, west = (team === 0 ? -p.x : p.x) / 60 / BW.MI.sc;
       if (hunter) { if (pl && pl.alive) { const d = hyp(pl.x - p.x, pl.z - p.z); v += d < 22 ? -(22 - d) * 0.4 : d > 58 ? -(d - 58) * 0.06 : 0.8; } if (nm < 6) v -= 0.7; }
       else {
         if (!ec) v += home * 1.6 + west * 1.4; // empty map: own side

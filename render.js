@@ -40,7 +40,7 @@
   // ------------------------------------------------------------------ sun shadows: whole level + sharp cascade around the camera
   // Light 0 = the sun with a map of the whole level, light 1 = zero intensity, carries the near cascade. Every lit material gets both.
   const Z = new THREE.Vector3(...SUN.dir).normalize(), X = new THREE.Vector3(0, 1, 0).cross(Z).normalize(), Y = new THREE.Vector3().crossVectors(Z, X);
-  const FIT = (() => { const b = new THREE.Box3(), p = new THREE.Vector3(); for (const x of [-61, 61]) for (const y of [-0.5, 14]) for (const z of [-56, 41]) { p.set(x, y, z); b.expandByPoint(new THREE.Vector3(p.dot(X), p.dot(Y), p.dot(Z))); } return b; })();
+  const FIT = (() => { const b = new THREE.Box3(), p = new THREE.Vector3(); for (const x of BW.MAP === 'deck' ? [-26, 26] : [-61, 61]) for (const y of [-0.5, 14]) for (const z of BW.MAP === 'deck' ? [-22, 22] : [-56, 41]) { p.set(x, y, z); b.expandByPoint(new THREE.Vector3(p.dot(X), p.dot(Y), p.dot(Z))); } return b; })();
   const FN = 1, FF = 260, NR = 14, NN = 1, NF = 110;
   C.shadowmap_pars_fragment += `
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )

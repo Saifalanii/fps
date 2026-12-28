@@ -38,7 +38,7 @@
 <script src="physics.js"></script>
 <script src="level.js"></script>
 <script src="nav.js"></script>
-<script src="lightmap.js"></script>
+<script>document.write('<script src="' + (BW.MAP === 'deck' ? 'lightmap-deck.js' : 'lightmap.js') + '"><\/script>'); /* baked light of the chosen map only */</script>
 <script src="textures.js"></script>
 <script src="render.js"></script>
 <script src="levelmesh.js"></script>

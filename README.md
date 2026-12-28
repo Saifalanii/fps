@@ -26,6 +26,13 @@ The window that `start.bat` opens keeps its own browser profile in `%LOCALAPPDAT
 | Domination | Capture and hold A, B and C, first team to 150 points |
 | Holdout | Survive endless waves with two squad mates; two reinforcements to start, one more for every third wave cleared |
 
+## Maps
+
+| Map | Size |
+| --- | --- |
+| Harbour | The old town and the docks, 6 v 6 |
+| Ship deck | Small container deck with an open middle, 5 v 5 |
+
 ## Controls
 
 | Input | Action |
@@ -61,10 +68,10 @@ Everything sits in one flat folder and loads as plain scripts, so there is no bu
 | `effects.js`, `audio.js` | Particles, decals and explosions; synthesised sound and music |
 | `render.js`, `textures.js` | Renderer, lighting, sky, post-processing, procedural materials |
 | `level.js`, `levelmesh.js`, `nav.js`, `physics.js` | Map layout, map mesh, navigation, collision |
-| `bake.js`, `lightmap.js` | Offline path tracer and its result |
+| `bake.js`, `lightmap.js`, `lightmap-deck.js` | Offline path tracer and its result |
 | `three.bundle.js` | Three.js r188 (MIT, see `three.LICENSE.txt`) |
 
-If you change geometry or materials in `level.js`, run `node bake.js 300` once to rebuild `lightmap.js`.
+If you change geometry or materials in `level.js`, run `node bake.js 300` once to rebuild `lightmap.js`, and `BW_MAP=deck node bake.js 200` for the ship deck.
 
 ## Phones and tablets
 

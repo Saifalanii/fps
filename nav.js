@@ -98,7 +98,7 @@
 
     // Keep only the component reachable from the west spawn.
     _reach() {
-      const seed = this.nearest(-50, 0, -5, 4, true), ok = this.ok = new Uint8Array(this.n);
+      const seed = (BW.MAP === 'deck' ? this.nearest(-10, 0, -9.5, 4, true) : this.nearest(-50, 0, -5, 4, true)), ok = this.ok = new Uint8Array(this.n);
       const q = [seed]; ok[seed] = 1;
       while (q.length) { const k = q.pop(); for (let d = 0; d < 8; d++) { const m = this.link[k * 8 + d]; if (m >= 0 && !ok[m]) { ok[m] = 1; q.push(m); } } }
       this.reachable = 0; for (let k = 0; k < this.n; k++) this.reachable += ok[k];

@@ -574,3 +574,8 @@ html.touch .e-l { left: calc(2rem + var(--sl)); top: 17rem; width: 54rem; } html
 html.touch .end .sb { right: calc(2rem + var(--sr)); top: 17rem; width: 64rem; }
 html.touch .e-b { left: calc(2rem + var(--sl)); bottom: calc(1.6rem + var(--sb)); }
 html.touch #touch.board .tb:not(#tb-score), html.touch #touch.board #stick, html.touch #touch.board #tb-hp { opacity: .12; }
+
+/* map picker */
+.maps { margin-top: 2rem; } .maps .seg { margin-top: 1rem; } .maps .seg small { display: block; font-weight: 400; font-size: 1.25rem; opacity: .75; } .mode { height: 26rem; }
+html.touch .maps { margin-top: .9rem; } html.touch .maps .seg { margin-top: .5rem; } html.touch .maps .seg button { padding: .7rem .6rem; } html.touch .mode { height: 21rem; } html.touch .mode .mt { bottom: 1rem; } html.touch .mode p { font-size: 1.35rem; margin-top: .4rem; }
+html.touch .diff { margin-top: .9rem; } html.touch .diff .seg { margin-top: .5rem; } html.touch .diff .seg button { padding: .9rem .6rem; } html.touch .go { margin-top: 1rem; height: 6.6rem; }
