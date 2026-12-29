@@ -1,4 +1,4 @@
-// Procedural audio: every sound, the ambience and the score are synthesised in code (no files, no network).
+// Game audio: the ambience, the score and most sounds are synthesised in code; guns, handling and bullet hits are recordings from samples.js.
 // Part 1 is a DSP library with one recipe per sound, run in two background workers right after loading.
 // Part 2 is the engine: voices, 3D, spaces, ducking, limiter, music layers and the radio announcer.
 (function (BW) {
@@ -469,6 +469,7 @@
   // =====================================================================================
   // ENGINE: buffer bank, voices, spaces, mix, music, ambience, announcer
   // =====================================================================================
+  const GUNS = { rifle: 1, heavy: 1, smg: 1, shotgun: 1, lmg: 1, sniper: 1, pistol: 1 }; let recorded = new Set();
   const RATE = 48000, bank = Object.create(null), last = Object.create(null), waiting = [];
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); }, rand = (a, b) => a + Math.random() * (b - a);
   const W = typeof window !== 'undefined' ? window : null;
@@ -484,9 +485,24 @@
   }
   // music, ambience and distant sounds hold nothing above 10 kHz, so half the sample rate saves time and memory
   const rateOf = n => /^(mus|amb|far|boomw|boomf|tinnitus)\./.test(n) ? RATE / 2 : RATE;
+  // Recorded sounds replace their synthesised versions. If one cannot be decoded it is synthesised after all.
+  function decodeSamples(S) {
+    const OAC = W.OfflineAudioContext || W.webkitOfflineAudioContext, dec = new OAC(2, 1, RATE); let syn = null;
+    const fallback = n => { try { syn = syn || Synth(RATE); store(n, syn.make(n), rateOf(n)); } catch (e) { /* that sound stays silent */ } };
+    // MP3 adds a little silence in front: cut it so a shot starts the instant the trigger does
+    const trim = b => { const d = b.getChannelData(0); let i = 0; while (i < d.length - 1 && Math.abs(d[i]) < 0.02) i++; i = Math.max(0, i - 48); const t = new AudioBuffer({ length: b.length - i, numberOfChannels: b.numberOfChannels, sampleRate: b.sampleRate }); for (let c = 0; c < b.numberOfChannels; c++) t.copyToChannel(b.getChannelData(c).subarray(i), c); return t; };
+    for (const n in S) {
+      let done = false; const bad = () => { if (!done) { done = true; fallback(n); } };
+      try {
+        const bin = atob(S[n]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        const p = dec.decodeAudioData(u.buffer, b => { if (done) return; done = true; const t = trim(b), k = n.replace(/\.\d+$/, ''); (bank[k] || (bank[k] = [])).push(t); loaded++; A.progress = loaded / total; }, bad); if (p && p.catch) p.catch(bad);
+      } catch (e) { bad(); }
+    }
+  }
   // Synthesis starts as soon as the script is loaded: a priority queue drained by a few background threads.
   function boot() {
-    if (booted || !W || typeof AudioBuffer === 'undefined') return; booted = true; const queue = Synth(RATE).list(); total = queue.length;
+    if (booted || !W || typeof AudioBuffer === 'undefined') return; booted = true; const S = BW.SAMPLES || {}, group = n => n.replace(/\.\d+$/, ''), rec = new Set(Object.keys(S).map(group)); for (const g in GUNS) if (rec.has('own.' + g)) rec.add('tail.' + g); // a recorded shot carries its own echo
+    const queue = Synth(RATE).list().filter(n => !rec.has(group(n))); total = queue.length + Object.keys(S).length; recorded = rec; decodeSamples(S);
     const src = '(' + (function (Synth) { const S = {}; onmessage = e => { const n = e.data[0], r = e.data[1]; try { const ch = (S[r] || (S[r] = Synth(r))).make(n); postMessage({ n, r, ch }, ch.map(c => c.buffer)); } catch (err) { postMessage({ n, err: String(err && err.stack || err) }); } }; }).toString() + ')(' + Synth.toString() + ')';
     let slicing = false; const slice = () => { // no workers available: small time slices on the main thread
       if (slicing) return; slicing = true; const S = {}; let g = null, n = null; const go = () => { const t0 = performance.now(); while (performance.now() - t0 < 9) { try { if (!g) { n = queue.shift(); if (!n) return; const r = rateOf(n); g = (S[r] || (S[r] = Synth(r))).start(n); } const q = g.next(); if (q.done) { g = null; store(n, q.value, rateOf(n)); } } catch (e) { g = null; } } setTimeout(go, 12); }; setTimeout(go, 30); };
@@ -683,9 +699,9 @@
       if (!on()) return; const id = sndOf(wep), now = ctx.currentTime;
       if (own) {
         const ind = L.indoor, r = 1 + rand(-0.022, 0.022), tg = TL[id] * (now - lastOwn < 0.16 ? 0.72 : 1); lastOwn = now; chokeIf(ownBody, 'own.', now, 0.045); chokeIf(ownTail, 'tail', now, 0.07); chokeIf(ownRoom, 'room', now, 0.05); // the previous shot makes room for the next one
-        ownBody = play2('own.' + id, GL[id] * rand(1.02, 1.1), { rate: r, jit: 0, prio: 6, send: id === 'smg' ? 0.04 : 0.10 }); ownTail = ind < 0.97 ? play2('tail.' + id, tg * (1 - ind * 0.9), { rate: r, jit: 0.02, prio: 4 }) : null; ownRoom = ind > 0.04 ? play2('room.' + id, tg * 1.15 * ind, { rate: r, jit: 0.02, prio: 4 }) : null; duck(id === 'smg' ? 0.25 : 0.5, 0.10); return;
+        ownBody = play2('own.' + id, GL[id] * rand(1.02, 1.1), { rate: r, jit: 0, prio: 6, send: id === 'smg' ? 0.04 : 0.10 }); ownTail = ind < 0.97 && !recorded.has('own.' + id) ? play2('tail.' + id, tg * (1 - ind * 0.9), { rate: r, jit: 0.02, prio: 4 }) : null; ownRoom = ind > 0.04 ? play2('room.' + id, tg * 1.15 * ind, { rate: r, jit: 0.02, prio: 4 }) : null; duck(id === 'smg' ? 0.25 : 0.5, 0.10); return;
       }
-      const d = dist(x, y, z), oc = occl(x, y, z), sup = id === 'smg', nw = Math.sqrt(1 - smooth(22, 46, d)), fw = Math.sqrt(smooth(sup ? 14 : 18, 40, d)), dl = d > 14 ? Math.min(0.22, (d - 14) * 0.0024) : 0; if (nw > 0.05) play3('tp.' + id, x, y, z, GL[id] * 0.92 * nw, sup ? P.sup : P.gun, { d, oc, delay: dl, key: 'g' + id });
+      const d = dist(x, y, z), oc = occl(x, y, z), sup = id === 'smg' && !recorded.has('own.smg'), nw = Math.sqrt(1 - smooth(22, 46, d)), fw = Math.sqrt(smooth(sup ? 14 : 18, 40, d)), dl = d > 14 ? Math.min(0.22, (d - 14) * 0.0024) : 0; if (nw > 0.05) play3('tp.' + id, x, y, z, GL[id] * 0.92 * nw, sup ? P.sup : P.gun, { d, oc, delay: dl, key: 'g' + id });
       if (fw > 0.05) play3('far.' + id, x, y, z, GL[id] * (sup ? 0.16 : 0.62) * fw, P.far, { d, oc: oc * 0.5, delay: dl, key: 'f' + id }); if (d < 9 && !sup) duck(0.3 * (1 - d / 9), 0.08);
     },
     gun(part, wep, x, y, z, own) {
