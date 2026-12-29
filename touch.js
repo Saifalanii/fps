@@ -185,7 +185,7 @@
       if (l > R) { dx *= R / l; dy *= R / l; }
       nub.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; stick.classList.toggle('sprint', sprint);
       i.ax = Math.abs(dx) > 8 ? dx / R : 0; i.ay = Math.abs(dy) > 8 ? -dy / R : 0;
-      if (sprint) { if (!i.k.ShiftLeft) press('ShiftLeft'); } else lift('ShiftLeft');
+      if (sprint) { if (!i.k.ShiftLeft) { if (opt.ads === 'tap') i.rmb = false; press('ShiftLeft'); } } else lift('ShiftLeft');
     } else if (p.kind === 'look' || p.keep || p.code === 'fire' || p.code === 'ads') { // dragging from FIRE or AIM also turns
       const P = BW.G.player, slow = P.aimAt === 1 ? 0.6 : 1; // gentle aim assist: slower turn while on an enemy
       i.mx += (e.clientX - p.x) * LOOK * slow; i.my += (e.clientY - p.y) * LOOK * slow;

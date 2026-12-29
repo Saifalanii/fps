@@ -35,7 +35,9 @@
     }
     startAttract() { this._setup('tdm', 2); this.attract = true; this.playing = false; const A = U.shuffle(ALLY.slice()), E = U.shuffle(FOE.slice()); for (let i = 0; i < 5; i++) { this.addBot(0, A[i], { skill: 2 }); this.addBot(1, E[i], { skill: 2 }); } this._initialSpawns(); this.state = 'live'; this.camT = 0; this.camI = -1; }
     _initialSpawns() {
-      for (const team of [0, 1]) { const sp = U.shuffle(this.L.spawns.filter(s => s.team === team)); let i = 0; for (const a of this.actors) if (a.team === team) { const s = sp[i++ % sp.length], y = this.world.ground(s.x, s.z, 0.3, 4); if (a.isPlayer) a.spawn({ x: s.x, y, z: s.z, yaw: s.yaw }, a.loadout); else { a.spawn({ x: s.x, y, z: s.z, yaw: s.yaw }, a.wep0 || a.wep); a.spawnProt = 2; } } }
+      for (const team of [0, 1]) { const sp = U.shuffle(this.L.spawns.filter(s => s.team === team)); let i = 0; if (this.L.ship && this.player.team === team) { // open the match looking across the deck, not at a container wall
+          const k = this.actors.filter(a => a.team === team).indexOf(this.player), b = sp.reduce((m, s, n) => Math.abs(s.z) > Math.abs(sp[m].z) ? n : m, 0); if (k >= 0 && k < sp.length) { [sp[k], sp[b]] = [sp[b], sp[k]]; const q = sp[k]; sp[k] = { x: q.x, z: q.z, team: q.team, yaw: Math.atan2(q.x, -(Math.sign(q.z) * 9 - q.z)) }; } }
+        for (const a of this.actors) if (a.team === team) { const s = sp[i++ % sp.length], y = this.world.ground(s.x, s.z, 0.3, 4); if (a.isPlayer) a.spawn({ x: s.x, y, z: s.z, yaw: s.yaw }, a.loadout); else { a.spawn({ x: s.x, y, z: s.z, yaw: s.yaw }, a.wep0 || a.wep); a.spawnProt = 2; } } }
     }
 
     // ================================================================ frame

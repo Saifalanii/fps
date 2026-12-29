@@ -331,7 +331,7 @@
       const g = $('#lo-g'); g.className = 'gun gb-' + lo.prim; void g.offsetWidth; g.classList.add('in');
       const box = $('#lo-s'); if (!box.firstChild) box.innerHTML = weaponStats(w).map(() => '<div class="stat"><div><span></span><b></b></div><div class="m"><i></i></div></div>').join('');
       weaponStats(w).forEach((s, i) => { const r = box.children[i]; $('span', r).textContent = s[0]; $('b', r).textContent = s[2]; $('.m i', r).style.transform = 'scaleX(' + clamp(s[1], 0.05, 1).toFixed(3) + ')'; });
-      $('#lo-k').innerHTML = '<div>' + this.gun(lo.sec) + '<span><b>' + s2.name + '</b><small>Sidearm, ' + s2.mag + ' rounds</small></span></div><div>' + svg('frag') + '<span><b>Frag grenade</b><small>Thrown with G</small></span></div><div>' + svg('flash') + '<span><b>Flash grenade</b><small>Thrown with Q</small></span></div>';
+      $('#lo-k').innerHTML = '<div>' + this.gun(lo.sec) + '<span><b>' + s2.name + '</b><small>Sidearm, ' + s2.mag + ' rounds</small></span></div><div>' + svg('frag') + '<span><b>Frag grenade</b><small>' + (BW.touch ? 'Tap or hold its button' : 'Thrown with G') + '</small></span></div><div>' + svg('flash') + '<span><b>Flash grenade</b><small>' + (BW.touch ? 'Tap or hold its button' : 'Thrown with Q') + '</small></span></div>';
     }
     deploy() { snd('start'); store.set('bw_setup', this.setup); this.on.start && this.on.start(Object.assign({}, this.setup)); }
     setProfile(p) {

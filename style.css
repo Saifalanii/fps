@@ -602,3 +602,5 @@ html.touch .med { top: 9.8rem; } html.touch .md svg { width: 4.6rem; height: 4.6
 html.editing #ui > .scr { opacity: 0 !important; transition: none !important; }
 @media (max-width: 700px) { html.touch #tb-reload { width: 42px; height: 42px; right: calc(106px + var(--sr)); } }
 html.touch .ban, html.touch .ban.dom, html.touch .ban.dn { top: 20.6rem; } html.touch .ban b { font-size: 3.4rem; } html.touch .ban span { font-size: 1.6rem; }
+html.touch .cd { top: -4rem; font-size: 8rem; }
+html.touch .cap { top: -22rem; }
