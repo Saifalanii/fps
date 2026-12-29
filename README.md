@@ -31,7 +31,7 @@ The window that `start.bat` opens keeps its own browser profile in `%LOCALAPPDAT
 | Map | Size |
 | --- | --- |
 | Harbour | The old town and the docks, 6 v 6 |
-| Ship deck | Small container deck with an open middle, 5 v 5 |
+| Ship deck | Small flat container deck with an empty middle, 5 v 5 |
 
 ## Controls
 

@@ -1004,7 +1004,7 @@ diffuseColor.rgb = tile * vec3(0.92, 0.95, 0.86) * (0.40 + 1.05 * fwCau(fq * 3.4
     const fit = (x, z, r, y) => { const a = ground(x, z, y); if (a === null) return null; for (const [i, j] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const b = ground(x + i, z + j, y); if (b === null || abs(b - a) > 0.02) return null; } return a; };
     const one = (f, o) => stamp(record(f), IDM, Object.assign({ open: 1 }, o));
     const deck = BW.MAP === 'deck', outside = () => { if (deck) return [rs2(-14.6, 14.6), rs2(-14.8, 14.8)]; for (let k = 0; k < 20; k++) { const x = rs2(-59, 59), z = Rs() < 0.24 ? rs2(-40, -27) : rs2(-27, 39.4); if (!indoors(x, z)) return [x, z]; } return [0, 14]; };
-    const scat = (n, r, f, at2) => { if (deck) { if (at2) return; n = n * 0.22 | 0; } for (let i = 0; i < n; i++) { const [x, z] = (at2 || outside)(), y = fit(x, z, r); if (y !== null) f(x, y, z, i); } };
+    const scat = (n, r, f, at2) => { if (deck) return; for (let i = 0; i < n; i++) { const [x, z] = (at2 || outside)(), y = fit(x, z, r); if (y !== null) f(x, y, z, i); } };
     const inRoom = () => { const q = Rs(); return q < 0.4 ? [rs2(-45, -23), rs2(-26, -12)] : q < 0.7 ? [rs2(21, 45), rs2(-26, -12)] : [rs2(-21, 21), rs2(-5, 11.5)]; };
     direct(() => {
       const fl = (rc, x, y, z, w, h, t) => dec(rc, x, y + 0.007, z, 0, 1, 0, w, h, Rs() * 6.28, t, 0);

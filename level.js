@@ -5,7 +5,7 @@
   const F = BW.F;
 
   // Maps. The choice is kept in the browser; changing it reloads the page, so only one map is ever in memory. B: limits for the AI, SC: how much shorter distances are than in the harbour.
-  BW.MAPS = { harbour: { name: 'Harbour', desc: 'Old town and docks, 6 v 6', team: 6, sc: 1, B: { x: 59, z0: -40, z1: 38.5, lane: 37 } }, deck: { name: 'Ship deck', desc: 'Small and fast, 5 v 5', team: 5, sc: 0.45, B: { x: 14.4, z0: -14.4, z1: 14.4, lane: 12 } } };
+  BW.MAPS = { harbour: { name: 'Harbour', desc: 'Old town and docks, 6 v 6', team: 6, sc: 1, B: { x: 59, z0: -40, z1: 38.5, lane: 37 } }, deck: { name: 'Ship deck', desc: 'Flat, open middle, 5 v 5', team: 5, sc: 0.45, B: { x: 14.4, z0: -14.4, z1: 14.4, lane: 12 } } };
   if (!BW.MAP) { try { BW.MAP = localStorage.getItem('bw_map'); } catch (e) { /* storage blocked, or the light baker */ } }
   if (!BW.MAPS[BW.MAP]) BW.MAP = 'harbour'; BW.MI = BW.MAPS[BW.MAP];
 
@@ -196,45 +196,28 @@
       L.lamps.push([x, y - 0.1, z]);
     }
 
-    // ================================================================ SHIP DECK: a small square between container stacks on a moored freighter
-    // Two-by-two container blocks with a clear cross between them, one structure on every side, crates in the corners. Point symmetric, so both teams get the same map.
+    // ================================================================ SHIP DECK: a small, flat arena on a moored freighter
+    // One level only. The middle is empty; one container stands on each side of it with a lane behind. Point symmetric, so both teams get the same map.
     function shipDeck() {
-      const P = PI / 2, N = 15, steel = [0.46, 0.50, 0.50];
+      const P = PI / 2, steel = [0.46, 0.50, 0.50];
       box(-20, -0.6, -18, 20, 0, 18, 'metal', { tint: steel });
+      const roof = (x, z, hx, hz) => solid(x, 12, z, hx, 12 - CH, hz, 0, 'metal', F.MOVE); // nobody gets on top of a container
       // s = 1 builds one half, s = -1 the same half turned by 180 degrees
       for (const s of [1, -1]) {
-        const T = s > 0 ? { a: C.blue, b: C.orange, c: C.white, d: C.grey, e: C.green, f: C.maroon, g: C.teal, h: C.yellow } : { a: C.red, b: C.teal, c: C.green, d: C.white, e: C.yellow, f: C.blue, g: C.orange, h: C.green };
-        const q = (x, z, yaw, long, lvl, t, st) => cont(x * s, z * s, yaw, long, lvl, t, st);
-        // tall block
-        q(-4.9, -5.35, 0, false, 0, T.a); q(-4.9, -2.88, 0, false, 0, T.b); q(-4.75, -5.3, 0.03, false, 1, T.c); q(-5.05, -2.9, -0.02, false, 1, T.d);
-        // low block: one container to run through, the roof is reached over the plank bridge
-        q(4.9, -5.35, 0, false, 0, T.e); q(4.9, -2.88, 0, false, 0, T.f, 'open');
-        // far side: a long container open at both ends
-        q(-2.3, -12.9, 0, true, 0, T.g, 'open');
-        // east side: stairs, roof, bridge
-        q(12.9, -2.4, P, false, 0, T.h); stairs(12.9 * s, 4.65 * s, s > 0 ? '-z' : '+z', 1.4, 0, CH, 4.0, 'metal', 'metal');
-        box(7.6 * s, CH, -4.8 * s, 12.0 * s, CH + 0.07, -3.5 * s, 'planks', { flags: F.MOVE | F.SHOT, tint: [0.85, 0.78, 0.7] }); for (const z of [-4.7, -3.6]) deco(7.7 * s, CH - 0.12, (z - 0.05) * s, 11.7 * s, CH, (z + 0.05) * s, 'metal', [0.5, 0.42, 0.2]);
-        // border: stacks along both ends of the ship, corner stacks and a railing with a view of the water on the sides
-        q(16.5, -12.6, P, true, 0, T.a); q(16.5, -12.6, P, true, 1, T.g); q(16.5, 0, P, true, 0, T.f); q(16.5, 0, P + 0.01, true, 1, T.d); q(16.5, 12.6, P, true, 0, T.e); q(16.5, 12.4, P, true, 1, T.b);
-        q(-12.6, -16.5, 0, true, 0, T.h); q(-12.4, -16.5, 0.01, true, 1, T.a); q(12.6, -16.5, 0, true, 0, T.c); q(12.6, -16.5, 0, true, 1, T.e);
+        const q = (x, z, yaw, long, t, st) => cont(x * s, z * s, yaw, long, 0, t, st);
+        q(-9.8, 0, P, true, s > 0 ? C.blue : C.maroon); roof(-9.8 * s, 0, 1.25, 6.12);
+        q(0, -9.8, 0, false, s > 0 ? C.white : C.orange, 'open'); roof(0, -9.8 * s, 3.06, 1.25);
+        // border: one container high, with a railing and a view of the water on the sides
+        q(16.5, -12.6, P, true, C.grey); q(16.5, 0, P, true, s > 0 ? C.maroon : C.blue); q(16.5, 12.6, P, true, C.grey);
+        q(-12.6, -16.5, 0, true, C.grey); q(12.6, -16.5, 0, true, C.grey);
         rail(-6.4, -15.4 * s, 6.4, -15.4 * s, 0); for (const k of [-1, 1]) { solid(k * 15.2, 12, 0, 0.12, 12, 16, 0, 'metal', F.MOVE); solid(0, 12, k * 15.32, 16, 12, 0.12, 0, 'metal', F.MOVE); }
-        // corner cover
-        crate(-11.6 * s, 0, -7.9 * s, 1.3, 0.12); crate(-12.75 * s, 0, -8.5 * s, 1.0, -0.2); crate(-11.7 * s, 1.3, -7.9 * s, 0.8, 0.5);
-        crate(9.7 * s, 0, -9.7 * s, 1.3, 0.35); sandbags(9.8 * s, -12.6 * s, 0.15, 2.4, 4); pallet(6.2 * s, -11.2 * s, 0.3, 5); obj('palletload', -13.2 * s, 0, 9.4 * s, 0.2, { v: s > 0 ? 0 : 2 }, 0.6, 1.1, 0.5);
-        prop('spool', -9.7 * s, 0, -0.9 * s, 0.4, { v: s > 0 ? 2 : 0 }); solid(-9.7 * s, 0.6, -0.9 * s, 0.62, 0.6, 0.5, 0.4, 'wood');
-        red(1.3 * s, -8.7 * s); red(9.2 * s, -6.6 * s); barrel(13.9 * s, -7.2 * s, s > 0 ? [0.1, 0.25, 0.45] : [0.62, 0.36, 0.05]); barrel(-14.2 * s, -4.4 * s, [0.1, 0.3, 0.2]);
-        // dressing without colliders
-        prop('jerry', 13.6 * s, 0, -8.1 * s, 0.6, {}); prop('ammo', -10.6 * s, 0, -8.6 * s, 0.3, { n: 2 }); prop('netpile', 13.6 * s, 0, 12.6 * s, 0.5, { s: 1.0 }); prop('floodlight', -14.3 * s, 0, -13.9 * s, s > 0 ? PI / 4 : -3 * PI / 4, {});
-        prop('casings', 3.2 * s, 0, 8.6 * s, 0); prop('casings', 8.4 * s, 0, -0.4 * s, 0); prop('sacks', 8.4 * s, 0, -13.7 * s, 0.2, { n: 4 });
+        // the only loose cover: two crates in the lanes on each half
+        crate(-13.0 * s, 0, -8.6 * s, 1.3, 0.12); crate(3.9 * s, 0, -13.6 * s, 1.3, 0.3);
         decal('line', 0, 0.012, 14.7 * s, 0, 1, 0, 29, 0.14, { c: [0.8, 0.55, 0.06] }); decal('line', 14.7 * s, 0.012, 0, 0, 1, 0, 0.14, 29, { c: [0.8, 0.55, 0.06] });
-        decal('num', 11.2 * s, 0.013, 11.4 * s, 0, 1, 0, 2.6, 2.6, { t: s > 0 ? 'H4' : 'H3' }); decal('stain', -8.6 * s, 0.012, 9.2 * s, 0, 1, 0, 3, 3, { rot: 1.2 });
-        L.wires.push({ a: [-14 * s, 5.3, -15.4 * s], b: [14 * s, 5.3, -15.4 * s], s: 0.8, k: 2 });
-        const t = s > 0 ? 0 : 1, sp = (tm, x, z) => L.spawns.push({ team: tm, x: x * s, z: z * s, yaw: -Math.PI / 2 * s });
-        for (const [x, z] of [[-13.6, -11], [-10.4, -10.4], [-13.4, -6.6], [-8.0, 10.8], [-13.4, 12.4], [-6.6, 13.4]]) sp(t, x, z); sp(2, 7.2, -9.6);
+        const t = s > 0 ? 0 : 1, sp = (tm, x, z) => L.spawns.push({ team: tm, x: x * s, z: z * s, yaw: z * s < 0 ? 0 : Math.PI }); // look along the lane, towards the way out
+        for (const [x, z] of [[-13, -5.2], [-13, -2.8], [-13, -0.4], [-13, 2.0], [-13, 4.4], [-13, 6.8]]) sp(t, x, z); sp(2, 8.0, -12.6);
       }
-      // the square markings of the hatch in the open middle
-      for (const [x, z, w, h] of [[0, -1.35, 3.2, 0.1], [0, 1.35, 3.2, 0.1], [-1.55, 0, 0.1, 2.8], [1.55, 0, 0.1, 2.8]]) decal('line', x, 0.012, z, 0, 1, 0, w, h, { c: [0.75, 0.73, 0.68] });
-      L.flags = [{ id: 'A', x: -9.8, z: 9.2 }, { id: 'B', x: 0, z: 0 }, { id: 'C', x: 9.8, z: -9.2 }]; L.ship = true;
+      L.flags = [{ id: 'A', x: -9.8, z: 9.8 }, { id: 'B', x: 0, z: 0 }, { id: 'C', x: 9.8, z: -9.8 }]; L.ship = true;
     }
     if (BW.MAP === 'deck') { shipDeck(); return finish(); }
 
@@ -779,7 +762,7 @@
   };
 
   // ------------------------------------------------------------------ lightmap atlas layout (deterministic)
-  BW.LM = BW.MAP === 'deck' ? { SIZE: 1024, DENS: 9.5, SCALE: 8, PG: { x0: -21, y0: 0.4, z0: -21, dx: 1, dy: 1.2, dz: 1, nx: 43, ny: 8, nz: 43 } } : { SIZE: 1024, DENS: 3.4, SCALE: 8, PG: { x0: -61, y0: 0.4, z0: -42, dx: 1.5, dy: 1.5, dz: 1.5, nx: 82, ny: 7, nz: 56 } };
+  BW.LM = BW.MAP === 'deck' ? { SIZE: 1024, DENS: 12, SCALE: 8, PG: { x0: -21, y0: 0.4, z0: -21, dx: 1, dy: 1.2, dz: 1, nx: 43, ny: 8, nz: 43 } } : { SIZE: 1024, DENS: 3.4, SCALE: 8, PG: { x0: -61, y0: 0.4, z0: -42, dx: 1.5, dy: 1.5, dz: 1.5, nx: 82, ny: 7, nz: 56 } };
   BW.layoutLightmap = function (L) {
     const S = BW.LM.SIZE, charts = [];
     let hash = 7;
