@@ -563,6 +563,10 @@
     }
     _pool(key, build) { const l = this[key] || (this[key] = []); for (const g of l) if (!g.parent) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.visible = true; return g; } const g = build(this); l.push(g); return g; }
     makeJet() { return this._pool('jets', buildJet); }
+    makeRecon() { // slim reconnaissance plane, only ever seen from far below
+      return this._pool('recons', () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x23282c }), b = (w, h, d, x, y, z, ry, rz) => { const q = new THREE.BoxGeometry(w, h, d); if (rz) q.rotateZ(rz); if (ry) q.rotateY(ry); q.translate(x, y, z); return q; };
+        const body = new THREE.Group(); for (const q of [b(0.9, 0.9, 7.5, 0, 0, 0), b(1.3, 1.1, 2, 0, 0.15, -3), b(15, 0.14, 0.9, 0, 0.3, 0.2), b(0.12, 1.7, 0.8, 0.8, 0.9, 3.4, 0, -0.7), b(0.12, 1.7, 0.8, -0.8, 0.9, 3.4, 0, 0.7)]) body.add(new THREE.Mesh(q, m)); g.add(body); const pr = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.08), m); pr.position.z = 3.95; g.add(pr); return g; });
+    }
     makeDrone() { return this._pool('drones', buildDrone); }
 
     // Draws one of everything off-screen so that no program, texture or buffer is created during play. Call it once

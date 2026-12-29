@@ -186,6 +186,8 @@
   // Draws the base so that (cx, cz) sits at the current origin; k = pixels per metre.
   const drawBase = (c, cx, cz, k) => { if (MAP.cv) c.drawImage(MAP.cv, (MAP.x0 - cx) * k, (MAP.z0 - cz) * k, MAP.w * k, MAP.h * k); };
 
+  BW.mapBase = drawBase;
+
   // ------------------------------------------------------------------ texts
   const MODES = {
     tdm: { name: 'Team Deathmatch', desc: 'Two squads, one map. First side to the score limit wins.' },
@@ -194,6 +196,7 @@
   };
   const DIFF = [['Recruit', 'Slow reactions and loose aim. Good for learning the harbour.'], ['Regular', 'They flank, take cover and shoot back. A fair fight.'], ['Hardened', 'Fast, accurate and coordinated. Stay behind something solid.'], ['Veteran', 'A mistake in the open is your last one.']];
   const TIPS = ['Double-tap SHIFT for a tactical sprint. You give up your aim for the speed.', 'Drawing the Warden is faster than reloading.', 'Hold SHIFT while scoped to steady the Longreach.', 'Shooting shows you on the enemy minimap. The Wasp-9 is suppressed.', 'Containers with open ends are shortcuts, and traps.', 'Tap C while sprinting to slide into cover.', 'Bullets punch through glass. So do theirs.', 'Kill streaks count from your last death. Press 3, 4 or 5 to call them in.', 'Look for the metal stairs: the container roofs cover the whole south lane.'];
+  if (BW.touch) TIPS.splice(0, TIPS.length, 'Push the stick all the way up to sprint. Tap crouch while sprinting to slide.', 'Drawing the Warden is faster than reloading.', 'Shooting shows you on the enemy minimap.', 'Containers with open ends are shortcuts, and traps.', 'Hold the grenade button to cook it, and let go to throw.', 'Kill streaks count from your last death. Tap the glowing icon to use one.', 'You can move and resize every button under Settings, Controls.', 'Drag from the fire button to keep turning while you shoot.', 'Tap the score at the top to see the scoreboard.');
   const CONTROLS = [
     ['Movement', [['Move', ['W', 'A', 'S', 'D']], ['Sprint', ['SHIFT'], 'Double-tap for tactical sprint'], ['Jump, climb over', ['SPACE']], ['Crouch', ['C'], 'While sprinting: slide'], ['Look around', ['MX']]]],
     ['Combat', [['Fire', ['ML']], ['Aim down sights', ['MR']], ['Hold breath', ['SHIFT'], 'While looking through the scope'], ['Reload', ['R']], ['Switch weapon', ['1', '2', 'MW']], ['Melee', ['V']], ['Pick up weapon', ['F']]]],
@@ -306,7 +309,7 @@
         '<div class="play-r"><div id="pl-g"></div><h2 id="pl-n"></h2><p id="pl-d"></p><button class="btn" data-f id="pl-c">Change loadout</button></div></div>' +
         '<div class="page" data-p="loadout"><div class="lo-list">' + BW.LOADOUTS.map((l, i) => '<button class="lo" data-f data-lo="' + l.id + '"><span class="n">' + (i + 1) + '</span><b>' + esc(l.name) + '<small>' + esc(BW.WEAPONS[l.prim].name) + '</small></b>' + this.gun(l.prim) + '</button>').join('') + '</div><div class="lo-r"><div class="lo-head"><div><h2 id="lo-n"></h2><p id="lo-c"></p></div><span id="lo-d"></span></div><div class="lo-art"><i class="gun" id="lo-g"></i><div class="chart"></div></div><div class="lo-b"><div class="stats" id="lo-s"></div><div class="kit" id="lo-k"></div></div></div></div>' +
         '<div class="page" data-p="settings"></div><div class="page" data-p="controls"></div></main><footer class="foot"><span>' + key('Q', 1) + key('E', 1) + 'Tabs</span><span>' + key('\u2190\u2191\u2193\u2192', 1) + 'Navigate</span><span>' + key('ENTER', 1) + 'Select</span><em>Best with headphones</em></footer></div>';
-      this.setEl = this._buildSettings(); this.ctlEl = mk('div', 'ctl', CONTROLS.map(c => '<div><h3>' + c[0] + '</h3><ul>' + c[1].map(r => '<li><span>' + r[0] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</span><span>' + r[1].map(k => k === '\u2013' ? '<i>\u2013</i>' : key(k)).join('') + '</span></li>').join('') + '</ul></div>').join(''));
+      this.setEl = this._buildSettings(); this.ctlEl = BW.touch && BW.touchPanel ? BW.touchPanel(this) : mk('div', 'ctl', CONTROLS.map(c => '<div><h3>' + c[0] + '</h3><ul>' + c[1].map(r => '<li><span>' + r[0] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</span><span>' + r[1].map(k => k === '\u2013' ? '<i>\u2013</i>' : key(k)).join('') + '</span></li>').join('') + '</ul></div>').join(''));
       S.addEventListener('click', e => {
         const b = e.target.closest('[data-f]'); if (!b) return; const d = b.dataset;
         if (d.map) { if (d.map !== BW.MAP) { snd('click'); try { localStorage.setItem('bw_map', d.map); } catch (err) { /* storage blocked */ } location.reload(); } } else if (d.tab) this.tab(d.tab); else if (d.mode) { this.setup.mode = d.mode; snd('click'); this._syncMenu(); } else if (d.diff) { this.setup.diff = +d.diff; snd('click'); this._syncMenu(); }
@@ -355,6 +358,7 @@
       for (const [title, rows] of SET_UI) {
         const col = mk('div', '', '<h3>' + title + '</h3>', root);
         for (const r of rows) {
+          if (BW.touch && (r[1] === 'toggleAds' || r[0] === 'fs' && !document.documentElement.requestFullscreen)) continue; // the phone has its own switch, or no such thing
           const [kind, k, label] = r, id = 'st-' + k;
           if (kind === 'sl') { const e = mk('div', 'row sl', '<label for="' + id + '">' + label + '</label><output></output><input data-f type="range" id="' + id + '" min="' + r[3] + '" max="' + r[4] + '" step="' + r[5] + '">', col), i = $('input', e), o = $('output', e); const show = () => { i.style.setProperty('--p', ((i.value - r[3]) / (r[4] - r[3]) * 100).toFixed(1) + '%'); o.textContent = r[6](+i.value); }; i.addEventListener('input', () => { show(); changed(k, +i.value); }); i.addEventListener('change', () => snd('click')); this._sync.push(() => { i.value = s[k]; show(); }); }
           else if (kind === 'sw') { const e = mk('div', 'row', '<label>' + label + '</label><button data-f class="sw" role="switch" id="' + id + '" aria-label="' + label + '"></button>', col), b = $('button', e); const flip = () => { changed(k, !s[k]); b.setAttribute('aria-checked', s[k]); snd('click'); }; b.addEventListener('click', flip); $('label', e).addEventListener('click', flip); this._sync.push(() => b.setAttribute('aria-checked', s[k])); }

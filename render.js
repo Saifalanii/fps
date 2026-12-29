@@ -493,13 +493,17 @@
     // name: a quality level, or 'auto' to let the measured speed decide
     choose(name) { this.auto = name === 'auto'; const q = this.auto ? this.autoQ : name; if (this.qName !== q) this.setQuality(q); }
 
-    // Phones: no GPU timer and a 60 Hz display. Give up resolution only when it really helps, and win it back when there is room again.
+    // Phones: no GPU timer and a 60 Hz display. Give up effects first, also from a level the player picked, then a little resolution, and win resolution back when there is room.
     _adaptTouch(dt) {
       if (dt > 0.12) return; // loading hitch or a return from the background, says nothing about the GPU
-      this.avg = this.avg ? this.avg * 0.97 + dt * 0.03 : dt; this.slow = (this.slow || 0) + dt; if (this.slow < 4) return; this.slow = 0;
-      const max = this.q.scale, lo = max * 0.76, a = this.avg, t = this._try, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); };
-      if (t) { this._try = null; if (t.down) { if (a > t.avg * 0.92) { this._stuck = true; set(t.from); return; } } else if (a > 1 / 50) { this.ups++; set(t.from); return; } } // a step down that gained nothing (30 fps power saving, busy CPU) is taken back
-      if (a > 1 / 42 && !this._stuck && this.scale > lo) { this._try = { down: true, avg: a, from: this.scale }; set(Math.max(lo, this.scale - 0.12)); }
+      if (this._hold > 0) { this._hold -= dt; return; } // let a change settle before judging it
+      this.avg = this.avg ? this.avg * 0.97 + dt * 0.03 : dt; this.slow = (this.slow || 0) + dt; if (this.slow < (this.avg > 1 / 34 ? 2.5 : 4)) return; this.slow = 0;
+      const max = this.q.scale, lo = max * (this.qName === 'low' ? 0.66 : 0.76), a = this.avg, t = this._try, set = s => { this.scale = Math.round(s * 100) / 100; this.resize(); this._hold = 0.5; };
+      const level = n => { this.setQuality(n); this._hold = 0.8; if (this.onLevel) this.onLevel(n); };
+      if (t) { this._try = null; if (t.q) { if (a > t.avg * 0.92) { level(t.q); this._stuck = true; return; } } else if (t.down) { if (a > t.avg * 0.92) { this._stuck = true; set(t.from); return; } } else if (a > 1 / 50) { this.ups++; set(t.from); return; } } // a step down that gained nothing (30 fps power saving, busy CPU) is taken back
+      const dn = { ultra: 'high', high: 'medium', medium: 'low' }[this.qName];
+      if (a > 1 / 42 && !this._stuck && dn) { const was = this.qName; level(dn); this._try = { q: was, avg: a }; }
+      else if (a > 1 / 42 && !this._stuck && this.scale > lo) { this._try = { down: true, avg: a, from: this.scale }; set(Math.max(lo, this.scale - 0.12)); }
       else if (a < 1 / 56 && this.scale < max && this.ups < 3) { this._try = { from: this.scale }; set(Math.min(max, this.scale + 0.08)); }
     }
 
